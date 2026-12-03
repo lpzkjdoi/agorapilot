@@ -35,6 +35,7 @@ jobs:
       back: ${{ steps.filter.outputs.back }}
       front: ${{ steps.filter.outputs.front }}
       docker: ${{ steps.filter.outputs.docker }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -67,6 +68,8 @@ jobs:
             # Images de prod : Dockerfiles, confs nginx, compose de prod, et les
             # dépendances du back (le JRE minimal en dépend, cf. docker-ci.yml).
             echo "docker=$(match '^apps/(back|front)/Dockerfile$|^apps/front/docker/|^apps/back/pom\.xml$|^docker-compose\.(prod|preprod)\.yaml$|^\.github/docker-smoke/|^\.github/workflows/(docker-ci|pr-checks)\.yml$')"
+            # Scripts des workflows (classement des PR pour les notes de version).
+            echo "scripts=$(match '^\.github/scripts/|^\.github/workflows/(pr-labels|pr-checks)\.yml$')"
           } >> "$GITHUB_OUTPUT"
 
   back:
@@ -87,13 +90,30 @@ jobs:
     if: needs.changes.outputs.docker == 'true'
     uses: ./.github/workflows/docker-ci.yml
 
+  scripts:
+    name: Scripts des workflows
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Tests
+        run: node --test '.github/scripts/*.test.mjs'
+
   all-green:
     name: All checks green
     # `always()` est indispensable : sans lui, le job serait ignoré dès qu'un
     # job dont il dépend échoue ou est sauté — donc jamais rouge, jamais
     # bloquant.
     if: always()
-    needs: [ changes, back, front, docker ]
+    needs: [ changes, back, front, docker, scripts ]
     runs-on: ubuntu-latest
     steps:
       - name: Vérifier le résultat des vérifications

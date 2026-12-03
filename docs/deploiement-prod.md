@@ -116,6 +116,12 @@ Le contrat complet est dans [`.env.prod.example`](../.env.prod.example).
    puis attend : **Review deployments → Approve**.
 4. Le run vérifie que le back répond `UP` sur `127.0.0.1:8081`, puis que
    `https://agorapilot.fr` répond 200 depuis Internet.
+5. Le job « Publier la Release » crée la GitHub Release du tag, avec des notes
+   **générées par GitHub** : les PR fusionnées depuis la version précédente,
+   rangées par rubriques (✨ Nouveautés, 💄 Améliorations, 🐛 Corrections…).
+   Rien à rédiger : les rubriques viennent des labels des PR, cf.
+   [`gitflow.md`](./gitflow.md#notes-de-version). Une relance manuelle ne crée
+   ni ne modifie de Release.
 
 Un tag qui n'est pas sur `main`, ou qui n'est pas de la forme `vX.Y.Z` (une
 pré-version `-rc.1` par exemple), est refusé dès le job `check`.

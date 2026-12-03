@@ -66,6 +66,53 @@ gh pr ready <numéro>          # marque prête pour la revue
 - `MINOR` : fonctionnalité rétrocompatible.
 - `PATCH` : correction rétrocompatible.
 
+### Notes de version
+
+Les notes de chaque version sont **générées automatiquement par GitHub**, sans
+fichier à tenir : à la publication d'un tag, `deploy-prod.yml` crée la GitHub
+Release avec `gh release create --generate-notes`. GitHub y liste les PR
+fusionnées depuis la version précédente, une ligne par PR (son titre), sous des
+rubriques définies dans [`.github/release.yml`](../.github/release.yml) :
+
+| Rubrique | Label |
+|---|---|
+| ✨ Nouveautés | `nouveauté` |
+| 💄 Améliorations | `amélioration` |
+| 🐛 Corrections | `correction` |
+| 🔒 Sécurité | `sécurité` |
+| 📝 Documentation | `documentation` |
+| 🔧 Technique | `technique` |
+| 📦 Dépendances | `dependencies` (posé par Dependabot) |
+| 🗂️ Autres changements | tout le reste |
+
+Une PR qui porte `hors-notes` n'apparaît pas : c'est le cas de la PR qui
+publie `develop` dans `main`, qui reprend toutes les autres.
+
+**Les labels sont posés automatiquement** par `pr-labels.yml` à l'ouverture de
+la PR et à chaque modification de son titre ou poussée, selon les règles de
+[`.github/scripts/pr-labels.mjs`](../.github/scripts/pr-labels.mjs) :
+
+- le **type** se lit d'abord dans le premier mot du titre (« Corriger » →
+  correction, « Ajouter » → nouveauté, « Rendre » → amélioration…) ; une PR qui
+  ne touche que des `.md` est rangée en documentation, une PR qui ne touche que
+  l'outillage (`.github/`, Docker, compose) en technique ; à défaut, nouveauté ;
+- les **zones** `front`, `back` et `infra` d'après les fichiers touchés.
+
+Le workflow n'enlève jamais de label et ne repose pas de type sur une PR qui en
+a déjà un : **pour corriger une rubrique, changer le label à la main** sur la
+PR, avant la publication de la version.
+
+Deux conséquences pour qui ouvre une PR :
+
+- **le titre est une ligne des notes de version** : à l'infinitif, en français,
+  compréhensible par qui utilise AgoraPilot (« Exporter une campagne en XLSX »,
+  pas « Fix export » ni « Suite PR #82 ») ;
+- un titre sans verbe reconnu tombe en « Nouveautés » : vérifier le label posé.
+
+Les PR fusionnées avant la mise en place (jusqu'à la #93) ont été étiquetées
+une fois pour toutes le 2026-12-03, avec les mêmes règles et quelques
+reclassements à la main.
+
 ## Intégration continue
 
 | Workflow | Fichier | Déclencheurs | Étapes |
@@ -74,7 +121,8 @@ gh pr ready <numéro>          # marque prête pour la revue
 | Back CI | `.github/workflows/ci.yml` | push sur `main`, `develop` (chemins `apps/back/**`) + appel par PR checks | `mvn verify` (build + tests + jar), upload du jar |
 | Front CI | `.github/workflows/front-ci.yml` | push sur `main`, `develop` (chemins `apps/front/**`) + appel par PR checks | `npm ci`, lint, tests Vitest, build prod |
 | Deploy preprod | `.github/workflows/deploy-preprod.yml` | push sur `develop` (chemins `apps/**`, compose preprod) + manuel | Publie les images `preprod-<sha>` sur GHCR, scan Trivy (non bloquant), régénère le `.env` du VPS, `pull` + `up -d`, vérifie la santé |
-| Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), **attend l'approbation** de l'environnement `production`, puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)) |
+| Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), **attend l'approbation** de l'environnement `production`, puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)), puis publie la GitHub Release du tag avec des notes générées |
+| PR labels | `.github/workflows/pr-labels.yml` | ouverture, édition, poussée d'une PR vers `develop`, `main` (`pull_request_target`) | Pose les labels de type et de zone qui rangent la PR dans les notes de version (cf. [Notes de version](#notes-de-version)) |
 
 Les montées de dépendances sont proposées en PR par Dependabot
 ([`.github/dependabot.yml`](../.github/dependabot.yml)), chaque lundi, pour npm,
@@ -90,7 +138,8 @@ resterait indéfiniment « en attente » et bloquerait la PR.
 
 `pr-checks.yml` lève cette contradiction. Il est seul déclenché sur
 `pull_request`, compare la PR au point de divergence avec sa branche cible,
-n'appelle que les CI utiles, puis publie **un statut unique qui, lui, s'exécute
+n'appelle que les CI utiles (y compris les tests des scripts de workflow,
+`.github/scripts/`), puis publie **un statut unique qui, lui, s'exécute
 toujours** : `All checks green`. Il échoue dès qu'une vérification appelée a
 échoué ou a été annulée ; un job simplement sauté (rien à vérifier de ce côté)
 est un succès.

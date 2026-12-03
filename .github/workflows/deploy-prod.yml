@@ -5,6 +5,9 @@
 # GitHub `production` : les images sont construites et scannées avant, pour que
 # l'approbation porte sur un artefact prêt.
 #
+# Une fois la version en ligne, le job `release` publie la GitHub Release du tag,
+# avec des notes générées par GitHub (cf. `.github/release.yml`).
+#
 # Lancement manuel (`workflow_dispatch`) avec une version déjà taguée : sert au
 # retour arrière comme au redéploiement. Si les images `prod-<version>` existent
 # déjà sur GHCR, elles sont réutilisées telles quelles, sans rebuild.
@@ -425,3 +428,44 @@ jobs:
         if: always()
         run: |
           ssh $SSH_OPTS -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" "docker logout ghcr.io" || true
+
+  # Notes de version : générées par GitHub à partir des PR fusionnées depuis la
+  # version précédente, rangées par rubriques d'après leurs labels
+  # (`.github/release.yml`, labels posés par `pr-labels.yml`). Créées seulement
+  # une fois la version en ligne, et seulement au push du tag : une relance
+  # manuelle (retour arrière, redéploiement) ne touche pas aux Releases.
+  release:
+    name: Publier la Release
+    needs: [ check, deploy ]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Créer la Release avec les notes générées
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          PROD_HOST: ${{ vars.PROD_HOST }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "La Release $TAG existe déjà : rien à faire."
+            exit 0
+          fi
+
+          # En tête des notes générées (gh les ajoute à la suite de --notes).
+          intro="🚀 Version $VERSION en production sur https://$PROD_HOST.
+
+          Images : \`ghcr.io/$OWNER/agorapilot-back:prod-$VERSION\` · \`ghcr.io/$OWNER/agorapilot-front:prod-$VERSION\`"
+
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$TAG" \
+            --notes "$intro" \
+            --generate-notes
+
+          echo "Release publiée : $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
