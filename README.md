@@ -102,7 +102,7 @@ ne rien perdre.
 - [ ] **Mot de passe oublié** : aujourd'hui seul un administrateur débloque un compte (mot de passe provisoire) — à trancher selon la taille de l'équipe
 - [x] **Protection des branches** `main` et `develop` côté GitHub (constaté le 2026-11-18 : ruleset actif, PR obligatoire, « All checks green » exigé, ni suppression ni force-push)
 - [ ] **Runbook de production** : premier démarrage, déploiement et retour au tag précédent écrits le 2026-11-18 ([`deploiement-prod.md`](docs/deploiement-prod.md)) ; reste la restauration d'une sauvegarde
-- [ ] **Mentions légales / RGPD**, selon les utilisateurs de l'outil
+- [ ] **Mentions légales / RGPD**, selon les utilisateurs de l'outil — politique de confidentialité de l'app Facebook publiée le 2026-12-03 (`/confidentialite.html`, exigée par Meta pour le mode Live) ; restent les mentions légales et ce qui concerne les comptes des agents
 
 ### Après la v1.0
 

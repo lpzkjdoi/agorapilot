@@ -7,7 +7,8 @@
 #   - le back : santé, connexion avec jeton CSRF, dépôt d'une image (ImageIO) ;
 #   - le JRE : traitement d'image headless, locale française, fuseau, encodage,
 #     TLS sortant (.github/docker-smoke/RuntimeSmoke.java) ;
-#   - le front : SPA servie et API proxifiée par nginx ;
+#   - le front : SPA servie, API proxifiée par nginx, politique de
+#     confidentialité servie ;
 #   - la base : collation ICU française et tri correct des accents.
 #
 # Appelé par pr-checks.yml quand un Dockerfile, une conf nginx, le compose de
@@ -189,6 +190,13 @@ jobs:
             echo "::error::La description OpenAPI est exposée par le front de prod."
             exit 1
           fi
+          # Politique de confidentialité, exigée par Meta pour l'app Facebook :
+          # servie telle quelle, sans connexion, et non remplacée par la SPA.
+          $COMPOSE exec -T front wget -q -O - http://127.0.0.1/confidentialite.html \
+            | grep -q '<h1>Politique de confidentialité</h1>' || {
+              echo "::error::/confidentialite.html n'est pas servie par le front de prod."
+              exit 1
+            }
 
       - name: Journaux en cas d'échec
         if: failure()
