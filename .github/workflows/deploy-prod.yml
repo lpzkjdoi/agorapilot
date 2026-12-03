@@ -249,6 +249,11 @@ jobs:
     environment:
       name: production
       url: https://${{ vars.PROD_HOST }}
+    # Les variables de l'environnement `production` ne sont lisibles que des jobs
+    # qui y sont rattachés : `release` reçoit le domaine par cette sortie, sans
+    # être rattaché lui-même (ce qui redemanderait une approbation).
+    outputs:
+      host: ${{ vars.PROD_HOST }}
 
     env:
       SSH_HOST: ${{ vars.PROD_SSH_HOST }}
@@ -447,10 +452,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           VERSION: ${{ needs.check.outputs.version }}
-          PROD_HOST: ${{ vars.PROD_HOST }}
+          PROD_HOST: ${{ needs.deploy.outputs.host }}
           OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          test -n "$PROD_HOST" || { echo "::error::Domaine de production inconnu (sortie host du job deploy vide)."; exit 1; }
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "La Release $TAG existe déjà : rien à faire."
             exit 0
