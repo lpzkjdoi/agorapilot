@@ -16,6 +16,12 @@ respecter **systématiquement**, sans avoir besoin qu'on me les redemande.
   **Jamais de draft** : je n'utilise pas `--draft` et je ne repasse pas une PR en draft
   (`gh pr ready --undo`), sauf demande explicite de Maxime.
 - Messages de commit clairs et descriptifs (impératif, en français).
+- **Le titre de la PR est une ligne des notes de version**, générées par GitHub à
+  chaque tag : à l'infinitif, en français, compréhensible par qui utilise
+  AgoraPilot (« Exporter une campagne en XLSX »). Après l'ouverture, vérifier le
+  label de type posé par `pr-labels.yml` (`nouveauté`, `amélioration`,
+  `correction`…) et le corriger à la main s'il range mal la PR. Pas de
+  `CHANGELOG.md` à tenir (cf. [`docs/gitflow.md`](./docs/gitflow.md#notes-de-version)).
 - Le modèle de branches, le cycle de contribution et le versionnage sont décrits
   dans [`docs/gitflow.md`](./docs/gitflow.md).
 

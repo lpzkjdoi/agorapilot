@@ -1,0 +1,42 @@
+# Rubriques des notes de version générées par GitHub.
+#
+# `deploy-prod.yml` crée la Release de chaque version avec
+# `gh release create --generate-notes` : GitHub y liste les PR fusionnées depuis
+# la version précédente, sous la première rubrique dont un label correspond.
+# Les labels sont posés automatiquement par `pr-labels.yml` (règles dans
+# `.github/scripts/pr-labels.mjs`) ; un label posé à la main l'emporte.
+#
+# Le titre de chaque PR devient une ligne des notes : il s'écrit pour qui lit
+# les notes, à l'infinitif (« Exporter une campagne en XLSX »).
+#
+# Cf. docs/gitflow.md, « Notes de version ».
+
+changelog:
+  exclude:
+    labels:
+      - hors-notes
+  categories:
+    - title: ✨ Nouveautés
+      labels:
+        - nouveauté
+    - title: 💄 Améliorations
+      labels:
+        - amélioration
+    - title: 🐛 Corrections
+      labels:
+        - correction
+    - title: 🔒 Sécurité
+      labels:
+        - sécurité
+    - title: 📝 Documentation
+      labels:
+        - documentation
+    - title: 🔧 Technique
+      labels:
+        - technique
+    - title: 📦 Dépendances
+      labels:
+        - dependencies
+    - title: 🗂️ Autres changements
+      labels:
+        - "*"
