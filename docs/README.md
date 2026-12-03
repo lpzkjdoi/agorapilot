@@ -97,3 +97,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-03 | [Mise en production de la v1.0.0, domaine dans les notes de version](./changelog/2026-12-03-mise-en-prod-v1.md) | _voir PR_ |
 | 2026-12-03 | [Politique de confidentialité pour l'app Meta](./changelog/2026-12-03-politique-confidentialite.md) | _voir PR_ |
 | 2026-12-03 | [Un ruleset par branche : `main` sans exigence de branche à jour](./changelog/2026-12-03-ruleset-main.md) | _voir PR_ |
+| 2026-12-03 | [Mise en production au tag, sans approbation](./changelog/2026-12-03-deploiement-sans-approbation.md) | _voir PR_ |

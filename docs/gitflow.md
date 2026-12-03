@@ -6,7 +6,7 @@ Modèle de branches et conventions de déploiement du projet. Cette page est la 
 
 | Branche | Rôle | Déploiement |
 |---|---|---|
-| `main` | Reflète la **production**. Jamais de commit direct. Toujours déployable. | Tag `vX.Y.Z` (ou merge sur `main`) → **prod** (approbation manuelle) |
+| `main` | Reflète la **production**. Jamais de commit direct. Toujours déployable. | Tag `vX.Y.Z` → **prod** (sans approbation : le tag suffit) |
 | `develop` | Branche d'**intégration**, toujours cohérente. Base de toutes les branches de travail. | Chaque merge → **preprod** (automatique) |
 | `feature/*` | Une nouvelle fonctionnalité. Part de `develop`. | CI uniquement (tests / lint / build) |
 | `fix/*` | Une correction non urgente. Part de `develop`. | CI uniquement |
@@ -20,7 +20,7 @@ Modèle de branches et conventions de déploiement du projet. Cette page est la 
 ```
 main ──────●───────────────────●──────────►   (prod ; toujours déployable)
             \                  /│
-             \         (merge / │ tag vX.Y.Z ──► déploiement PROD (approbation manuelle)
+             \         (merge / │ tag vX.Y.Z ──► déploiement PROD (automatique)
               \              / \│
 develop ───●───●───●───●───●────●──────────►   (intégration ; déploiement PREPROD auto)
             \  /   \  /
@@ -33,7 +33,7 @@ develop ───●───●───●───●───●────
 2. Pousser la branche → la CI tourne (back et/ou front selon les chemins modifiés).
 3. **Ouvrir une Pull Request vers `develop`, prête à relire** (voir [Pull Requests](#pull-requests)).
 4. Quand la revue est faite et la CI verte : merger dans `develop` en `--no-ff` → déploie la **preprod**.
-5. Quand la preprod est validée : merger `develop` → `main`, puis **taguer** `vX.Y.Z` → déploie la **prod** (approbation manuelle).
+5. Quand la preprod est validée : merger `develop` → `main`, puis **taguer** `vX.Y.Z` → déploie la **prod**, sans autre validation. Le tag est posé par Maxime, ou par Claude sur sa demande explicite pour cette version.
 
 ### Pull Requests
 
@@ -121,7 +121,7 @@ reclassements à la main.
 | Back CI | `.github/workflows/ci.yml` | push sur `main`, `develop` (chemins `apps/back/**`) + appel par PR checks | `mvn verify` (build + tests + jar), upload du jar |
 | Front CI | `.github/workflows/front-ci.yml` | push sur `main`, `develop` (chemins `apps/front/**`) + appel par PR checks | `npm ci`, lint, tests Vitest, build prod |
 | Deploy preprod | `.github/workflows/deploy-preprod.yml` | push sur `develop` (chemins `apps/**`, compose preprod) + manuel | Publie les images `preprod-<sha>` sur GHCR, scan Trivy (non bloquant), régénère le `.env` du VPS, `pull` + `up -d`, vérifie la santé |
-| Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), **attend l'approbation** de l'environnement `production`, puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)), puis publie la GitHub Release du tag avec des notes générées |
+| Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)), puis publie la GitHub Release du tag avec des notes générées |
 | PR labels | `.github/workflows/pr-labels.yml` | ouverture, édition, poussée d'une PR vers `develop`, `main` (`pull_request`) | Pose les labels de type et de zone qui rangent la PR dans les notes de version (cf. [Notes de version](#notes-de-version)) |
 
 Les montées de dépendances sont proposées en PR **vers `develop`** par Dependabot
@@ -202,7 +202,7 @@ tag poussé par erreur ne peut pas être retiré : la version suivante le rempla
 Cible retenue : **images Docker publiées sur GHCR**, puis déploiement par **SSH sur le VPS** (`docker compose pull && up -d`).
 
 - **Preprod** : automatique à chaque merge sur `develop`.
-- **Prod** : sur tag `vX.Y.Z` (ou merge `main`), avec un GitHub Environment `production` protégé (approbation manuelle).
+- **Prod** : sur tag `vX.Y.Z`, avec un GitHub Environment `production` limité aux tags `v*` et à `main` (sans approbation depuis le 2026-12-03 : le tag suffit).
 
 Le socle de la préproduction est en place : Dockerfiles de production, compose dédié
 branché sur le Traefik du VPS, et contrat de variables d'environnement. Le déploiement
@@ -216,7 +216,7 @@ VPS, dont le vCPU unique s'en accommodait mal.
 
 **Prod : workflow en place** (2026-11-18), jamais encore exécuté. `deploy-prod.yml`
 refuse un tag absent de `main` ou hors SemVer, construit les images `prod-X.Y.Z`,
-puis attend l'approbation de l'environnement `production`. Une relance manuelle
+puis déploie (sans approbation depuis le 2026-12-03). Une relance manuelle
 avec une version existante redéploie ses images sans rebuild (retour arrière).
 Runbook : [`deploiement-prod.md`](./deploiement-prod.md).
 

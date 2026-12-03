@@ -22,6 +22,11 @@ respecter **systématiquement**, sans avoir besoin qu'on me les redemande.
   label de type posé par `pr-labels.yml` (`nouveauté`, `amélioration`,
   `correction`…) et le corriger à la main s'il range mal la PR. Pas de
   `CHANGELOG.md` à tenir (cf. [`docs/gitflow.md`](./docs/gitflow.md#notes-de-version)).
+- **Tag de version = mise en production.** Pousser un tag `vX.Y.Z` déploie en
+  prod sans autre validation. Je ne pose **jamais** de tag de version sans une
+  demande explicite de Maxime **pour cette version précise** (« publie la
+  v1.0.2 ») : une demande de fusion vers `main`, une autre version ou un accord
+  passé ne valent pas autorisation.
 - Le modèle de branches, le cycle de contribution et le versionnage sont décrits
   dans [`docs/gitflow.md`](./docs/gitflow.md).
 

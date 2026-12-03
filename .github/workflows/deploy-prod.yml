@@ -1,9 +1,10 @@
 # Publication des images de production puis déploiement sur le VPS.
 #
-# Déclenché par un tag SemVer `vX.Y.Z` posé sur `main` (cf. docs/gitflow.md).
-# Le déploiement attend l'approbation manuelle exigée par l'environnement
-# GitHub `production` : les images sont construites et scannées avant, pour que
-# l'approbation porte sur un artefact prêt.
+# Déclenché par un tag SemVer `vX.Y.Z` posé sur `main` (cf. docs/gitflow.md) :
+# **le tag suffit**, sans approbation (relecteur retiré de l'environnement
+# `production` le 2026-12-03, à la demande de Maxime). Seul un admin du dépôt
+# peut créer un tag `v*`, et Claude n'en pose jamais sans une demande explicite
+# de Maxime pour cette version (cf. CLAUDE.md).
 #
 # Une fois la version en ligne, le job `release` publie la GitHub Release du tag,
 # avec des notes générées par GitHub (cf. `.github/release.yml`).
@@ -13,8 +14,9 @@
 # déjà sur GHCR, elles sont réutilisées telles quelles, sans rebuild.
 #
 # Configuration attendue côté GitHub — Settings → Environments → `production`,
-# avec « Required reviewers » et des règles de déploiement limitées aux tags
-# `v*` et à la branche `main` (depuis laquelle on lance les relances manuelles) :
+# sans relecteur obligatoire, et avec des règles de déploiement limitées aux
+# tags `v*` et à la branche `main` (depuis laquelle on lance les relances
+# manuelles) :
 #
 #   Variables : PROD_HOST, POSTGRES_DB, POSTGRES_USER, FACEBOOK_API_VERSION,
 #               FACEBOOK_CLIENT_ID, FACEBOOK_PAGE_ID, TZ, PROD_SSH_HOST,
@@ -251,7 +253,7 @@ jobs:
       url: https://${{ vars.PROD_HOST }}
     # Les variables de l'environnement `production` ne sont lisibles que des jobs
     # qui y sont rattachés : `release` reçoit le domaine par cette sortie, sans
-    # être rattaché lui-même (ce qui redemanderait une approbation).
+    # avoir besoin des secrets de la prod.
     outputs:
       host: ${{ vars.PROD_HOST }}
 
