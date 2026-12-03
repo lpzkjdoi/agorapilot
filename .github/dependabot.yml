@@ -6,6 +6,10 @@
 # Regroupement des correctifs et des versions mineures en une seule PR par
 # écosystème : le bruit hebdomadaire reste lisible, tandis que les montées
 # majeures — les seules à demander une lecture attentive — arrivent isolées.
+#
+# `target-branch: develop` : comme toute contribution (cf. docs/gitflow.md), les
+# montées de version passent par `develop` et la préprod avant `main`. Sans lui,
+# Dependabot vise la branche par défaut, `main`.
 
 version: 2
 
@@ -15,6 +19,7 @@ updates:
   # correctifs de sécurité ni les dépréciations de runner.
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -28,6 +33,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /apps/front
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -48,6 +54,7 @@ updates:
 
   - package-ecosystem: maven
     directory: /apps/back
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday

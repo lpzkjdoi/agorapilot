@@ -92,3 +92,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-11-28 | [Front responsive, utilisable au téléphone](./changelog/2026-11-28-front-responsive-mobile.md) | _voir PR_ |
 | 2026-12-03 | [Permission `business_management` pour les Pages d'un portefeuille Business](./changelog/2026-12-03-facebook-business-management.md) | _voir PR_ |
 | 2026-12-03 | [Notes de version générées par GitHub, rubriques à emojis](./changelog/2026-12-03-notes-de-version.md) | _voir PR_ |
+| 2026-12-03 | [Dependabot vers `develop`, protections de `main` et des tags de version](./changelog/2026-12-03-dependabot-develop-protections.md) | _voir PR_ |
