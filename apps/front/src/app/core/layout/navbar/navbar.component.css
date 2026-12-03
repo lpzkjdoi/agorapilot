@@ -1,0 +1,227 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 4rem;
+  width: 100%;
+  padding: 0 1.5rem;
+  background-color: #1E3A8A;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  margin-right: 0.5rem;
+  text-decoration: none;
+}
+
+.navbar-logo-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-sm);
+  background-color: white;
+  color: #1E3A8A;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  padding: 0.25rem;
+}
+
+.navbar-logo-text {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.navbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.navbar-nav-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Icône projetée depuis ce template : teinte propre à l'entrée de navigation,
+   qui bascule au blanc au survol et sur l'entrée active (cf. maquette). */
+.navbar-nav-button svg {
+  width: 1rem;
+  height: 1rem;
+  color: #93C5FD;
+  transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.navbar-nav-button:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+}
+
+.navbar-nav-button:hover svg {
+  color: #FFFFFF;
+}
+
+.navbar-nav-button.active {
+  border-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.navbar-nav-button.active svg {
+  color: #FFFFFF;
+}
+
+.navbar-account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.navbar-username {
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  text-decoration: none;
+}
+
+.navbar-username:hover {
+  text-decoration: underline;
+}
+
+.navbar-logout {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.navbar-logout:hover,
+.navbar-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.navbar-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-md);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.navbar-toggle:focus-visible,
+.navbar-nav-button:focus-visible,
+.navbar-logout:focus-visible {
+  outline: 2px solid #93C5FD;
+  outline-offset: 2px;
+}
+
+/* Portable (1280–1535 px) : les sept entrées et le compte tiennent sur une
+   ligne en resserrant les marges, sans les icônes, pseudo tronqué. */
+@media (max-width: 1535px) {
+  .navbar {
+    gap: 1rem;
+  }
+
+  .navbar-nav-button {
+    padding: 0.5rem 0.625rem;
+  }
+
+  .navbar-nav-button svg {
+    display: none;
+  }
+
+  .navbar-username {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Écran étroit (tablette, téléphone) : la navigation et le compte passent
+   dans un menu déroulé sous le bandeau, ouvert par le bouton burger. */
+@media (max-width: 1279px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    height: auto;
+    min-height: 4rem;
+    padding: 0 1rem;
+  }
+
+  .navbar-logo {
+    min-height: 4rem;
+    margin-right: auto;
+  }
+
+  .navbar-toggle {
+    display: flex;
+    order: 2;
+  }
+
+  .navbar-nav,
+  .navbar-account {
+    display: none;
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .navbar-menu-open .navbar-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .navbar-menu-open .navbar-nav-button {
+    padding: 0.75rem 1rem;
+  }
+
+  .navbar-menu-open .navbar-nav-button svg {
+    display: block;
+  }
+
+  .navbar-menu-open .navbar-account {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 0 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+}

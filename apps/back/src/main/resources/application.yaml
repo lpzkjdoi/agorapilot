@@ -12,9 +12,29 @@ spring:
     restart:
       enabled: true
 
+  servlet:
+    multipart:
+      # Le défaut Spring est de 1 Mo : une affiche le dépasse presque toujours.
+      # Doit rester cohérent avec le client_max_body_size du nginx du front.
+      max-file-size: 15MB
+      max-request-size: 20MB
+
+  # Le schéma est porté par Flyway (src/main/resources/db/migration) ; Hibernate
+  # se contente de vérifier au démarrage qu'il correspond aux entités, et refuse
+  # de démarrer sinon. Toute évolution du schéma passe par une nouvelle
+  # migration `V<n>__<sujet>.sql`, jamais par une modification d'une migration
+  # déjà jouée.
+  flyway:
+    # Une base créée avant Flyway (préproduction) a déjà toutes ses tables mais
+    # pas d'historique : elle est inscrite d'office en version 1 et ne rejoue
+    # pas le schéma de départ. Sans effet sur une base vide, qui joue V1.
+    baseline-on-migrate: true
+    baseline-version: 1
+    baseline-description: Schéma créé par Hibernate avant Flyway
+
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
@@ -34,6 +54,17 @@ logging:
 
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      # Inactivité au-delà de laquelle la session expire ; la durée de vie
+      # maximale, activité ou non, est `agorapilot.security.session-max-age`.
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+        # `true` en préproduction (HTTPS) ; le développement local passe par
+        # http://localhost.
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 facebook:
   api-base-url: ${FACEBOOK_API_BASE_URL:https://graph.facebook.com}
@@ -41,7 +72,91 @@ facebook:
   client-secret: ${FACEBOOK_CLIENT_SECRET:}
   client-id: ${FACEBOOK_CLIENT_ID:}
   page-id: ${FACEBOOK_PAGE_ID:}
-  access-token: ${FACEBOOK_PAGE_ACCESS_TOKEN:}
+  # Pas de access-token : le token de page vit en base, posé par la connexion
+  # depuis la page « Canal Facebook » (table facebook_connections).
+  connection:
+    # Contrôle quotidien du jeton connecté, avant la fenêtre de publication.
+    check-cron: ${FACEBOOK_CONNECTION_CHECK_CRON:0 0 7 * * *}
 
 frontend:
   url: ${FRONTEND_URL:http://localhost:4200}
+
+agorapilot:
+  security:
+    # Premier compte, créé au démarrage si la base n'en a aucun. Mot de passe
+    # provisoire : il faut le changer à la première connexion.
+    initial-admin:
+      username: ${AGORAPILOT_ADMIN_USERNAME:}
+      password: ${AGORAPILOT_ADMIN_PASSWORD:}
+    max-failed-attempts: 5
+    lock-duration: PT15M
+    # Échecs de connexion tolérés depuis une même IP, tous pseudos confondus,
+    # avant un refus (429) jusqu'à la fin de la fenêtre. Complète le verrouillage
+    # par compte contre l'essai d'un mot de passe sur beaucoup de pseudos.
+    login-rate-limit:
+      max-failures: ${LOGIN_RATE_LIMIT_MAX_FAILURES:20}
+      window: ${LOGIN_RATE_LIMIT_WINDOW:PT15M}
+    session-max-age: PT12H
+
+  export:
+    # Ville portée par l'export XLSX au format EventProxy (colonne « Ville »).
+    city: ${EXPORT_CITY:La Buisse}
+
+  scheduling:
+    # Période de balayage des occurrences dues (durée ISO-8601). La granularité
+    # de la planification ne dépasse pas cette valeur : une occurrence prévue à
+    # 10h00 part entre 10h00 et 10h01.
+    occurrences-delay: ${OCCURRENCES_SCHEDULER_DELAY:PT1M}
+    # Retard maximal toléré (durée ISO-8601). Au-delà — typiquement au
+    # redémarrage après une panne — la livraison passe en échec au lieu d'être
+    # diffusée : une annonce d'événement déjà passé ne doit pas partir.
+    max-lateness: ${OCCURRENCES_MAX_LATENESS:PT1H}
+    # Fenêtre de publication Facebook (heures locales, TZ du conteneur). Une
+    # diffusion programmée « pour un jour », sans heure, est placée dans cette
+    # fenêtre, répartie uniformément avec les autres diffusions du même jour.
+    window-start: ${PUBLICATION_WINDOW_START:15:00}
+    window-end: ${PUBLICATION_WINDOW_END:22:00}
+
+  recurrence:
+    # Programmation par fréquence : les diffusions d'une série sont créées à
+    # l'avance, chaque nuit, jusqu'à horizon-days jours devant, sans dépasser
+    # horizon-count diffusions à venir par série.
+    horizon-days: ${RECURRENCE_HORIZON_DAYS:62}
+    horizon-count: ${RECURRENCE_HORIZON_COUNT:31}
+    # Heure du job quotidien (cron Spring : s m h j M jS).
+    cron: ${RECURRENCE_CRON:0 5 0 * * *}
+
+  notifications:
+    # Interrupteur général. Sans URL, une cible est de toute façon ignorée : le
+    # développement local et les tests n'envoient donc rien par défaut.
+    enabled: ${NOTIFICATIONS_ENABLED:true}
+    # Affiché sur chaque notification (nom d'expéditeur, pied de carte), pour
+    # distinguer la préproduction d'une future production dans les mêmes salons.
+    environment: ${NOTIFICATIONS_ENVIRONMENT:${spring.profiles.active:dev}}
+    # Programme du jour (cron Spring, heure du fuseau TZ du conteneur).
+    daily-summary-cron: ${NOTIFICATIONS_DAILY_SUMMARY_CRON:0 0 7 * * *}
+    # Une cible par salon. Les URL de webhook portent leur jeton et le dépôt est
+    # public : elles ne viennent que de l'environnement, jamais d'ici.
+    # `type` : DISCORD (carte mise en forme) ou WEBHOOK (JSON brut).
+    # `events` : DAILY_SUMMARY, DELIVERY_FAILED, TEST.
+    targets:
+      - name: programme-du-jour
+        type: DISCORD
+        url: ${NOTIFICATIONS_DISCORD_PROGRAMME_URL:}
+        events: DAILY_SUMMARY
+      - name: alertes
+        type: DISCORD
+        url: ${NOTIFICATIONS_DISCORD_ALERTES_URL:}
+        events: DELIVERY_FAILED
+      - name: essais-notifications
+        type: DISCORD
+        url: ${NOTIFICATIONS_DISCORD_ESSAIS_URL:}
+        events: TEST
+
+  media:
+    # Volume disque monté sur le conteneur back en préproduction ; répertoire
+    # local ignoré par git en développement.
+    root: ${MEDIA_ROOT:./data/media}
+    # Liste blanche. Le SVG en est délibérément absent : servi en `inline`, il
+    # exécuterait son JavaScript dans l'origine de l'application.
+    allowed-content-types: image/jpeg,image/png,image/webp,application/pdf

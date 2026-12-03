@@ -1,8 +1,11 @@
-<main class="layout">
-  <aside>
-    <app-sidebar />
-  </aside>
-  <div class="content">
-    <router-outlet />
+@if (signedIn()) {
+  <div class="layout">
+    <app-navbar />
+    <main class="content">
+      <app-channel-suspension-banner />
+      <router-outlet />
+    </main>
   </div>
-</main>
+} @else {
+  <router-outlet />
+}

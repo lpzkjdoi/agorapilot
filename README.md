@@ -15,7 +15,7 @@ AgoraPilot est un outil de planification et de publication automatisée de conte
 
 ### Backend — `apps/back`
 - Java 21 / Spring Boot 4.0.3 (Maven)
-- Spring Data JPA (Hibernate, `ddl-auto: update`)
+- Spring Data JPA (Hibernate), schéma porté par des migrations Flyway
 - Spring Security, Spring Validation, Spring WebMVC
 - PostgreSQL (driver JDBC) + H2 pour les tests
 - Lombok
@@ -26,7 +26,7 @@ AgoraPilot est un outil de planification et de publication automatisée de conte
 - TypeScript 5.8 (mode strict)
 - Tailwind CSS 4
 - RxJS
-- Karma / Jasmine pour les tests
+- Vitest (jsdom) pour les tests
 
 ### Infrastructure
 - PostgreSQL 16 via Docker Compose
@@ -69,15 +69,79 @@ Démarre l'application Angular sur http://localhost:4200 (l'API est attendue sur
 
 ## Todo / Roadmap
 
-- [ ] Authentification et gestion des utilisateurs (aucune restriction d'accès actuellement)
-- [ ] Déclenchement automatique des publications à l'heure planifiée (le `FacebookPublisher` existe et fonctionne, mais rien ne parcourt encore les occurrences dues pour l'appeler)
+### Jalon v1.0 — mise en production
+
+État des lieux du 2026-10-27 (cf. [changelog](docs/changelog/2026-10-27-jalon-v1.md)). Le fonctionnel couvre l'usage
+quotidien ; ce qui manque relève surtout de l'exploitation : faire tourner une prod, être prévenu quand elle casse, et
+ne rien perdre.
+
+#### Bloquant
+
+- [x] **Workflow de déploiement prod** (2026-11-18, cf. [runbook](docs/deploiement-prod.md) et [changelog](docs/changelog/2026-11-18-workflow-deploiement-prod.md)) : `deploy-prod.yml` sur tag `vX.Y.Z` contenu dans `main`, approbation par l'environnement GitHub `production`, retour arrière par relance manuelle sans rebuild, `docker-compose.prod.yaml` séparé de la préprod avec limites mémoire. Environnement `production` créé le 2026-11-18 (relecteur Maxime, règles `v*` et `main`, variables non sensibles, `POSTGRES_PASSWORD` généré) ; reste, côté Maxime : `SSH_PRIVATE_KEY`, les identifiants Facebook de l'app de prod et le compte administrateur — jamais encore exécuté
+- [ ] **Domaine `agorapilot.fr`** (choisi le 2026-11-18, acheté chez Hostinger le 2026-11-21) : enregistrements A `agorapilot.fr`, `www` et `preprod` vers le VPS, TTL 300, sans AAAA (faits le 2026-11-21). **Préprod déplacée sur `preprod.agorapilot.fr` le 2026-11-21** (cf. [changelog](docs/changelog/2026-11-21-preprod-agorapilot-fr.md)) ; l'ancien nom `preprod.chariotte-manager.fr` ne répond plus, sans redirection. Reste la prod sur `agorapilot.fr` (et `www.agorapilot.fr` redirigé vers l'apex), qui suit l'**environnement de production** ci-dessous
+- [ ] **Environnement de production** : compose et `.env` dédiés (faits le 2026-11-18, avec les limites mémoire de la prod : `docker-compose.prod.yaml`, `.env.prod.example`), DNS, certificat. Contrairement à la préprod, la prod est **ouverte sur Internet** (pas de filtre VPN) — machine : **le VPS actuel** (1 vCPU, 3,9 Go, partagé avec la préprod et les autres stacks), choisi le 2026-11-18 — d'où des limites mémoire à poser sur chaque conteneur (posées en prod et en préprod le 2026-11-18 : sans elles, la JVM, en `MaxRAMPercentage=75`, se calerait sur la RAM de l'hôte entier) et un stack prod distinct de la préprod (dossier, réseau interne, volumes, routeurs Traefik)
+- [x] ~~**Supprimer le contrôle d'accès par VPN WireGuard de la préprod**~~ — **abandonné le 2026-11-18** : la préprod reste derrière le VPN, seule la prod est ouverte sur Internet. Ont été gardés : les limites mémoire de la préprod et les protections de la prod, que la préprod porte aussi (cf. [changelog](docs/changelog/2026-11-18-durcissement-exposition-publique.md))
+- [x] **Prérequis prod de `gitflow.md`** : ~~`nginx.prod.conf` sans le proxy Swagger~~ et ~~tags d'image porteurs de l'environnement (`preprod-<sha>` / `prod-<version>`)~~ faits le 2026-11-18 ; ~~images de base épinglées par digest~~ fait le 2026-11-21, avec des images allégées (JRE jlink sur Alpine, nginx `slim`, Postgres Alpine en ICU `fr-FR`) et un nouveau contrôle Docker CI (cf. [changelog](docs/changelog/2026-11-21-images-prod-legeres.md))
+- [ ] **Sauvegardes** automatiques et hors du VPS des deux volumes non reconstructibles (`db-data` **et** `media-data`), avec rétention, et une restauration testée au moins une fois — **mis de côté le 2026-11-17** à la demande de Maxime, à reprendre avant la mise en production
+- [x] **Connexion du canal Facebook depuis l’interface** : remplace le bootstrap à la main (Graph Explorer + `curl` sur la boucle locale du VPS) et le renouvellement actuel, qui ne se déclenche jamais (jeton de Page permanent) et dont le chemin de secours repose sur un jeton utilisateur expiré au bout d'environ 60 jours :
+  - [x] page « Canal Facebook » (`channels:manage`) : état du jeton (valide, permissions, connecté par qui et quand, dernier contrôle) et bouton « Connecter / Reconnecter avec Facebook » via le flux OAuth de Facebook Login — attention, le cookie de session est en `SameSite=strict` et ne revient pas au callback depuis facebook.com : `state` à usage unique stocké côté serveur
+  - [x] contrôle quotidien `debug_token` du jeton de Page (`is_valid`, `pages_manage_posts`, `data_access_expires_at`), résultat conservé en base : un jeton invalidé (mot de passe changé, rôle sur la Page perdu, autorisation retirée) suspend le canal **avant** qu'une diffusion n'échoue
+  - [x] levée automatique de la suspension après une connexion réussie
+  - [x] valider la connexion en préproduction (2026-11-10 : Page connectée et jeton valide, après ajout du domaine, de la plateforme Site web et de l'URI de redirection dans l'app Meta, cf. [`configuration-meta.md`](docs/configuration-meta.md))
+  - [x] suppression du jeton utilisateur stocké, de `renewIfNeeded()` et de `POST /admin/facebook/bootstrap` ; expiration nullable (permanent) au lieu de la fausse valeur à dix ans (2026-11-10, cf. [changelog](docs/changelog/2026-11-10-suppression-bootstrap-facebook.md))
+  - [ ] option : champ pour saisir un jeton de **System User** du Business Manager Meta, qui ne dépend d'aucun compte personnel
+- [ ] **App Meta dédiée à la production, en mode Live sur la vraie Page** (app séparée choisie le 2026-11-18) : la préprod garde son app en mode développement et sa Page de test, et ne peut donc pas publier sur la vraie Page. L'app prod déclare `agorapilot.fr` (domaine, plateforme Site web, URI `https://agorapilot.fr/api/channels/facebook/callback`) ; ses `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` / `FACEBOOK_PAGE_ID` vont dans l'environnement GitHub `production`, saisis par Maxime. **App créée le 2026-12-03** (« LA BUISSE - prod », non publiée), identifiants et Page « Ville de La Buisse » saisis dans l'environnement `production` ; la Page appartenant à un portefeuille Business, AgoraPilot demande aussi `business_management` (cf. [changelog](docs/changelog/2026-12-03-facebook-business-management.md)). Reste le passage en Live : en mode développement, les posts ne sont visibles que des comptes ayant un rôle dans l'app (à confirmer dans la console Meta, comme le besoin ou non d'App Review pour `pages_manage_posts` et `business_management`)
+- [ ] **Valider la diffusion avec images** sur la page de préproduction (une, puis trois photos)
+
+#### Fortement recommandé
+
+- [ ] **Alerte hors de l'application** : une suspension ou une diffusion en échec ne se voit qu'en ouvrant AgoraPilot — prévenir par mail les comptes `channels:manage` (adresse e-mail sur les comptes, serveur d'envoi) ; a minima une sonde de disponibilité externe
+- [x] **Diffusions retenues par une suspension** (2026-11-17) : passée leur heure, elles sont signalées « En attente » dans le calendrier et peuvent être déplacées ou annulées (cf. [changelog](docs/changelog/2026-11-17-diffusions-retenues.md))
+- [ ] **Durcissement pour une exposition publique** : ~~limitation des échecs de connexion par IP~~ (20 en 15 min → 429) et ~~en-têtes de sécurité nginx (CSP, HSTS…)~~ faits le 2026-11-18 ; reste le scan Trivy bloquant
+- [ ] **Logs** : rotation en place (constaté le 2026-11-18 : `json-file` 10 Mo × 3 pour tout le démon Docker du VPS) ; reste la centralisation, idéalement
+- [ ] **Mot de passe oublié** : aujourd'hui seul un administrateur débloque un compte (mot de passe provisoire) — à trancher selon la taille de l'équipe
+- [x] **Protection des branches** `main` et `develop` côté GitHub (constaté le 2026-11-18 : ruleset actif, PR obligatoire, « All checks green » exigé, ni suppression ni force-push)
+- [ ] **Runbook de production** : premier démarrage, déploiement et retour au tag précédent écrits le 2026-11-18 ([`deploiement-prod.md`](docs/deploiement-prod.md)) ; reste la restauration d'une sauvegarde
+- [ ] **Mentions légales / RGPD**, selon les utilisateurs de l'outil
+
+### Après la v1.0
+
+- [x] **Programmation par fréquence** (chaque lundi, tous les mois, tous les 3 mois…), calquée sur la répétition des Rappels iOS/macOS, faite le 2026-11-17 (cf. changelogs [back](docs/changelog/2026-11-17-frequence-back.md) et [front](docs/changelog/2026-11-17-frequence-front.md)). Reste : une alerte quand une publication répétée repasse en brouillon. Choix retenus :
+  - préréglages (chaque jour, jours ouvrés, week-ends, chaque semaine, toutes les 2 semaines, chaque mois, tous les 3 mois, tous les 6 mois, chaque année) et « Personnaliser » : fréquence, « tous les N », jours de la semaine, jours du mois (grille 1–31 ou « le premier / … / dernier lundi »), mois de l'année ; pas de répétition horaire
+  - règle stockée au format RFC 5545 (RRULE, celui d'`EKRecurrenceRule`) ; **un jour 29–31 absent du mois tombe le dernier jour du mois** (et non sauté comme le prévoit la norme)
+  - fin de la répétition : jamais, à une date (par défaut la fin de la campagne) **ou** après N diffusions
+  - diffusions créées à l'avance par un job quotidien, sur un horizon **en jours et en nombre** de diffusions (les deux configurables) ; chaque diffusion garde le lien vers sa série et sa date d'origine, pour qu'une diffusion déplacée ou annulée à la main ne soit pas recréée
+  - à prévoir : arrêter la série quand la publication est supprimée ou la campagne clôturée, et la suspendre (avec alerte) quand la publication repasse en brouillon
+- [ ] Campagnes : bouton « Clôturer » côté front (l'endpoint existe), annulation (`CANCELED` existe mais rien ne le pose), modification et archivage
+- [ ] Créneaux de diffusion : imposer un écart minimal entre une diffusion à heure fixe (épinglée) et les diffusions réparties automatiquement — aujourd'hui une épinglée à 17:30 peut côtoyer une automatique à 17:25
+- [ ] Reprendre par glisser-déposer une diffusion en échec vers un autre jour du calendrier
+- [ ] Tableau de bord : rendre cliquables le KPI « Diffusions en échec » (vers les diffusions concernées, ce qui demande un filtre par statut dans le calendrier) et les jours de « Cette semaine », dont le chevron ne mène nulle part
+- [ ] Restaurer une publication supprimée qui a été archivée pour son historique (aucune interface aujourd'hui)
+- [ ] Journal de sécurité : filtres (type, compte, période) et pagination — la page Comptes n'en montre que les 50 derniers événements
+- [ ] Médiathèque : prévenir avant l'envoi quand plus de 10 photos sont rattachées (plafond de l'API Graph ; l'excédent est aujourd'hui écarté en silence)
 - [ ] Implémentation du canal Intramuros (pour l'instant seulement une valeur d'enum et des tokens de design)
-- [ ] CRUD complet des campagnes et publications (édition, suppression — seuls create/list existent)
-- [ ] Connecter les KPIs et le panneau "prochaines publications" du dashboard à des données réelles
-- [ ] Intégrer le formulaire de création de publication à une route de l'application
-- [ ] Mettre en place une CI frontend (build, tests, lint)
-- [ ] Ajouter un linter/formatter JS/TS (ESLint, Prettier)
-- [ ] Migrations de base de données versionnées (Flyway/Liquibase) plutôt que `ddl-auto: update`
-- [ ] Fournir un `.env.example` pour faciliter l'onboarding
-- [ ] Étoffer la couverture de tests (seul un test de contexte Spring existe actuellement)
-- [ ] Dockerfiles de production pour le backend et le frontend
+- [ ] Appliquer Prettier au code front et le vérifier en CI (installé, scripts `format` / `format:check` présents, mais 136 fichiers non conformes)
+- [ ] Fournir un `.env.example` pour le développement local (seul `.env.preprod.example` existe), avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte
+- [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre
+- [x] **Export XLSX d'une publication** au format d'import EventProxy (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-export-xlsx-eventproxy.md)) : titre, description et ville ; dates, catégorie, image, liens et adresse restent à compléter dans l'outil
+- [x] **Carte publication** : remplacer le bouton « … » par un bouton « Supprimer » (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-carte-bouton-supprimer.md))
+- [ ] **Application responsive** : toutes les pages utilisables sur tablette et mobile
+- [x] **Grille des publications plus dense** : jusqu'à 5 cartes par ligne en plein écran (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-grille-5-colonnes.md))
+- [ ] **Médiathèque : retrouver ses visuels** — recherche et/ou dossiers, **à réfléchir ensemble**
+
+### Fait
+
+- [x] **Programmer une publication à plusieurs dates** d'un coup (2026-11-09) : une ligne par date dans la modale, heure automatique ou fixe, tout ou rien
+- [x] **Comptes applicatifs et droits** (2026-10-24, cf. [proposition](docs/proposals/2026-10-24-comptes-et-droits.md)) : une personne = un compte, refus par défaut et droits fins `ressource:action` par endpoint, session côté serveur avec CSRF, premier administrateur au démarrage, page « Comptes » (profils, désactivation, mot de passe provisoire), seules les publications vérifiées partent, actions masquées selon les droits, auteurs des publications et diffusions, journal de sécurité et des actions sensibles
+- [x] Migrations de base de données versionnées (Flyway) : schéma de départ en `V1`, Hibernate en `validate`, préproduction inscrite d'office en version 1
+- [x] CRUD complet des publications : modification (texte, statut) et suppression, qui annule les diffusions programmées et archive une publication déjà diffusée
+- [x] Tableau de bord branché sur des données réelles (`GET /api/dashboard`) : campagnes actives, diffusions de la semaine, brouillons, échecs, et les cinq prochaines diffusions
+- [x] Suspension du canal Facebook quand le compte est bloqué (codes 368, 190) : plus d'appel tant que la suspension n'est pas levée, bandeau global avec bouton « Reprendre les diffusions »
+- [x] Reprise d'une diffusion en échec depuis le calendrier, et motif lisible des refus de Facebook
+- [x] Écran de programmation : bouton « Programmer » sur la carte, page Calendrier avec glisser-déposer, modification et annulation d'une diffusion
+- [x] Déclenchement automatique des publications à l'heure planifiée (`PublicationOccurrenceScheduler`, balayage chaque minute)
+- [x] Médiathèque : stockage sur volume, page dédiée, rattachement des visuels aux publications et diffusion des images sur Facebook (diffusion à valider en préproduction)
+- [x] Formulaire de création de publication intégré à la page Publications (modale)
+- [x] CI front complète : build, tests et lint ESLint (`front-ci.yml`)
+- [x] Couverture de tests back (JUnit) et front (Vitest), exigée pour toute évolution (cf. `CLAUDE.md`)
+- [x] Dockerfiles de production pour le backend et le frontend (cf. [`docs/deploiement-preprod.md`](./docs/deploiement-preprod.md))

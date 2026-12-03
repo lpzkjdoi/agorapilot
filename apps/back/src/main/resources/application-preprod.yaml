@@ -1,0 +1,51 @@
+# Profil preprod : durcit les réglages que application.yaml laisse volontairement
+# bavards pour le développement local. Les valeurs sensibles (base, Facebook)
+# viennent de l'environnement, injectées par docker-compose.preprod.yaml.
+spring:
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  # devtools est `optional`/`runtime` donc absent du jar packagé, mais on coupe
+  # explicitement le redémarrage à chaud : aucun rechargement en preprod.
+  devtools:
+    restart:
+      enabled: false
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.springframework.security: INFO
+
+# Seul /actuator/health est exposé : il sert de healthcheck au conteneur back,
+# dont dépend le démarrage du conteneur front.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Swagger n'est servi qu'en développement : la chaîne de sécurité le refuse
+# ailleurs, et il n'est même pas généré ici.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+server:
+  # Derrière Traefik puis nginx : l'adresse du client est lue dans
+  # X-Forwarded-For, en ne faisant confiance qu'aux proxies des réseaux privés
+  # (valeur par défaut de Tomcat, qui couvre les réseaux Docker). Sans elle, la
+  # limite de connexions par IP verrait tout le monde derrière l'IP de nginx.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: true

@@ -93,9 +93,11 @@ html, body {
   height: 100%;
 }
 
+/* `text-2xl font-bold text-foreground` de la maquette : c'est le gabarit de
+   titre de page, commun au Dashboard et à Publications. */
 h1 {
-  font-size: 28px;
-  line-height: 36px;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 700;
   color: var(--color-ui-text-primary);
 }
@@ -132,4 +134,598 @@ button {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
+}
+
+/* Badge de statut d'une campagne, partagé par la liste et le détail. */
+.campaign-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.campaign-badge-active {
+  background-color: #D1FAE5;
+  color: #047857;
+}
+
+.campaign-badge-scheduled {
+  background-color: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.campaign-badge-draft {
+  background-color: #F3F4F6;
+  color: var(--color-ui-text-secondary);
+}
+
+.campaign-badge-completed {
+  background-color: #EDE9FE;
+  color: #6D28D9;
+}
+
+.campaign-badge-canceled {
+  background-color: #FEE2E2;
+  color: #B91C1C;
+}
+
+/* Boutons d'action des campagnes (détail, publications, ajout). */
+.campaign-action {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--color-ui-text-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.campaign-action:hover:not(:disabled) {
+  background-color: #EFF6FF;
+  color: var(--color-brand-blue);
+}
+
+.campaign-action:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.campaign-action-danger {
+  color: #B91C1C;
+}
+
+.campaign-action-danger:hover:not(:disabled) {
+  background-color: #FEF2F2;
+  color: #B91C1C;
+}
+
+/* Onglets du détail d'une campagne : soulignement bleu de l'onglet actif. */
+.campaign-detail-tabs {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--color-ui-border);
+}
+
+.campaign-detail-tab {
+  margin-bottom: -1px;
+  padding: 0.5rem 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-ui-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.campaign-detail-tab:hover {
+  color: var(--color-ui-text-primary);
+}
+
+.campaign-detail-tab-active {
+  border-bottom-color: var(--color-brand-blue);
+  color: var(--color-brand-blue);
+}
+
+/* Habillage commun des modales.
+   Trois composants le partagent (création de publication, édition d'un média,
+   sélection des visuels) : le garder dans chaque feuille de style les faisait
+   diverger et poussait la plus grosse au-delà du budget CSS par composant.
+   Le positionnement `:host`, lui, reste dans chaque composant : une feuille
+   globale ne peut pas le cibler. */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background-color: rgba(17, 24, 39, 0.5);
+  cursor: pointer;
+}
+
+.modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ui-card);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal-subtitle {
+  margin-top: 0.125rem;
+  color: var(--color-ui-text-secondary);
+}
+
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-ui-text-secondary);
+  cursor: pointer;
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.modal-close:hover {
+  background-color: #F3F4F6;
+  color: var(--color-ui-text-primary);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.modal-actions button {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-actions .secondary {
+  border: 1px solid var(--color-ui-border);
+  background-color: transparent;
+  color: var(--color-ui-text-secondary);
+}
+
+.modal-actions .primary {
+  background-color: #1E3A8A;
+  color: #FFFFFF;
+}
+
+.modal-actions .primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Badges d'une diffusion (canal, statut) : bulle du calendrier, et à terme
+   tableau de bord. Mêmes teintes que les pastilles du calendrier. */
+.occurrence-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.occurrence-badge-facebook,
+.occurrence-badge-scheduled {
+  background-color: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.occurrence-badge-intramuros {
+  background-color: #F3E8FF;
+  color: #7E22CE;
+}
+
+.occurrence-badge-published {
+  background-color: #D1FAE5;
+  color: #047857;
+}
+
+.occurrence-badge-failed {
+  background-color: #FEE2E2;
+  color: #B91C1C;
+}
+
+/* Diffusion créée par une répétition (programmation par fréquence). */
+.occurrence-badge-series {
+  background-color: #F3F4F6;
+  color: #374151;
+}
+
+/* Retenue par une suspension de canal : ni partie, ni en échec. */
+.occurrence-badge-held {
+  background-color: #FEF3C7;
+  color: #B45309;
+}
+
+/* Pages hors application (connexion, mot de passe) : une carte centrée, sans
+   bandeau. Styles partagés par les deux pages. */
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+  background-color: var(--color-ui-bg);
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 24rem;
+  padding: 2rem;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ui-card);
+  box-shadow: var(--shadow-card);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1E3A8A;
+}
+
+.auth-brand app-logo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.auth-intro {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ui-text-secondary);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ui-text-primary);
+}
+
+.auth-field input {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.auth-field input:focus-visible {
+  outline: 2px solid var(--color-brand-blue);
+  outline-offset: -1px;
+}
+
+.auth-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-ui-text-muted);
+}
+
+.auth-error {
+  font-size: 13px;
+  color: #B91C1C;
+}
+
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-sm);
+  background-color: #1E3A8A;
+  color: #FFFFFF;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-submit:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.auth-secondary {
+  align-self: center;
+  font-size: 13px;
+  color: var(--color-ui-text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Bouton plein, pour l'action principale d'une carte ou d'un bandeau.
+   Variantes : primaire (bleu de marque), sombre, en attente, secondaire, danger. */
+.solid-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 40px;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.solid-button-primary {
+  background-color: var(--color-brand-blue);
+  color: #FFFFFF;
+}
+
+.solid-button-primary:hover,
+.solid-button-primary[aria-expanded='true'] {
+  background-color: #1D4ED8;
+}
+
+.solid-button-dark {
+  background-color: var(--color-ui-text-primary);
+  color: #FFFFFF;
+}
+
+.solid-button-dark:hover {
+  background-color: #374151;
+}
+
+.solid-button-pending {
+  background-color: #DBEAFE;
+  color: #1E3A8A;
+  cursor: progress;
+}
+
+.solid-button-secondary {
+  border: 1px solid var(--color-ui-border);
+  background-color: #FFFFFF;
+  color: #374151;
+}
+
+.solid-button-secondary:hover {
+  background-color: #F9FAFB;
+}
+
+.solid-button-danger {
+  background-color: #B91C1C;
+  color: #FFFFFF;
+}
+
+.solid-button-danger:hover {
+  background-color: #991B1B;
+}
+
+/* Bouton carré à icône seule (modifier, supprimer) ; toujours doté d'un aria-label. */
+.icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-sm);
+  background-color: #FFFFFF;
+  color: #374151;
+  cursor: pointer;
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.icon-button:hover,
+.icon-button[aria-expanded='true'] {
+  border-color: #BFDBFE;
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+}
+
+/* Variante destructive (supprimer) : rouge au survol, grisée si verrouillée. */
+.icon-button-danger:hover:not(:disabled) {
+  border-color: #FECACA;
+  background-color: #FEF2F2;
+  color: #B91C1C;
+}
+
+.icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.solid-button:focus-visible,
+.icon-button:focus-visible,
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--color-brand-blue);
+  outline-offset: 2px;
+}
+
+/* Menu déroulant d'actions (role="menu"). Le composant hôte le place
+   (`top`/`bottom`, `left`/`right`) dans un parent en position relative. */
+.dropdown {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  padding: 0.375rem;
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.14);
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 40px;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-ui-text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background-color: #F3F4F6;
+}
+
+.dropdown-item > svg {
+  flex: none;
+  color: var(--color-ui-text-secondary);
+}
+
+/* Pastille d'icône d'une entrée sur deux lignes (libellé + précision). */
+.dropdown-item-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: #F3F4F6;
+  color: #374151;
+}
+
+.dropdown-item-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--color-ui-text-secondary);
+}
+
+.dropdown-item-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ui-text-primary);
+}
+
+.dropdown-item-danger,
+.dropdown-item-danger > svg {
+  color: #B91C1C;
+  font-weight: 600;
+}
+
+.dropdown-item-danger:hover {
+  background-color: #FEF2F2;
+}
+
+.dropdown-separator {
+  margin: 0.375rem 0.25rem;
+  border: 0;
+  border-top: 1px solid var(--color-ui-border);
+}
+
+/* ── Écrans étroits (téléphone) ──────────────────────────────────────────
+   Points de rupture du projet : 640px (téléphone), 1024px (tablette),
+   1280px (navbar en menu burger). La maquette ne prévoit pas de mobile :
+   on garde ses codes en empilant ce qui est côte à côte. */
+
+/* Sur écran tactile, iOS zoome sur tout champ en dessous de 16px au focus :
+   on force 16px plutôt que de bloquer le zoom (`maximum-scale`), qui
+   empêcherait aussi l'agrandissement volontaire. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-panel {
+    gap: 0.875rem;
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem 1rem;
+  }
+
+  .modal-close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  /* Action principale en haut, chaque bouton sur toute la largeur, au pouce. */
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .modal-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+
+  /* Sans ça, un champ date ou heure garde sa largeur native et déborde de sa
+     colonne de grille. */
+  input[type='date'],
+  input[type='time'] {
+    min-width: 0;
+  }
+
+  .solid-button,
+  .icon-button {
+    min-height: 2.75rem;
+  }
+
+  .icon-button {
+    width: 2.75rem;
+  }
+
+  .campaign-action {
+    min-height: 2.5rem;
+  }
+
+  /* Les onglets défilent horizontalement plutôt que de passer à la ligne. */
+  .campaign-detail-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .campaign-detail-tab {
+    flex: none;
+  }
 }

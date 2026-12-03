@@ -6,6 +6,7 @@ import fr.maximechazard.agorapilot.back.publication.dtos.PublicationDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +19,11 @@ public class CampaignMapper {
         List<PublicationDTO> publications = new ArrayList<>();
 
         if (campaign.getPublications() != null && !campaign.getPublications().isEmpty()) {
-            publications = campaign.getPublications().stream().map(publicationMapper::toDTO).toList();
+            // Une publication supprimée mais archivée pour son historique n'a plus sa place dans la campagne.
+            publications = campaign.getPublications().stream()
+                    .filter(publication -> !Boolean.TRUE.equals(publication.getArchived()))
+                    .map(publicationMapper::toDTO)
+                    .toList();
         }
 
         return new CampaignDTO(
@@ -27,7 +32,8 @@ public class CampaignMapper {
                 campaign.getDescription(),
                 campaign.getStartDate(),
                 campaign.getEndDate(),
-                campaign.getStatus(),
+                // Le statut est dérivé à la lecture : voir Campaign.statusAt.
+                campaign.statusAt(LocalDateTime.now()),
                 publications
         );
     }

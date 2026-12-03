@@ -1,0 +1,126 @@
+<!-- Le fond est un vrai bouton : fermer au clic extérieur reste alors
+     accessible au clavier, sans gestionnaire de clic sur un élément inerte. -->
+<button type="button"
+        class="modal-backdrop"
+        aria-label="Fermer la fenêtre"
+        (click)="closed.emit()"
+></button>
+
+<div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
+  <header class="modal-header">
+    <div>
+      <h2 id="schedule-title">Programmer des diffusions</h2>
+      <p class="modal-subtitle schedule-publication">{{ publication().content }}</p>
+    </div>
+    <button type="button" class="modal-close" aria-label="Fermer" (click)="closed.emit()">
+      <svg xmlns="http://www.w3.org/2000/svg"
+           height="20px"
+           viewBox="0 -960 960 960"
+           width="20px"
+           fill="currentColor"
+           aria-hidden="true"
+      >
+        <path
+          d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+      </svg>
+    </button>
+  </header>
+
+  <form class="schedule-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="schedule-modes" role="tablist" aria-label="Façon de programmer">
+      <button type="button" role="tab" class="schedule-mode schedule-mode-dates"
+              [attr.aria-selected]="mode() === 'dates'" (click)="mode.set('dates')">Dates précises</button>
+      <button type="button" role="tab" class="schedule-mode schedule-mode-repeat"
+              [attr.aria-selected]="mode() === 'repeat'" (click)="mode.set('repeat')">Répéter</button>
+    </div>
+
+    @if (mode() === 'repeat') {
+      <app-repeat-fields [form]="repeat" [minDate]="minDate" />
+      <p class="schedule-hint">
+        Les diffusions sont créées à l’avance, sur les semaines qui viennent, puis
+        chaque nuit. Chacune se déplace ou s’annule comme une autre ; la
+        répétition s’arrête depuis le calendrier.
+      </p>
+    } @else {
+    <div class="schedule-slots" formArrayName="slots">
+      @for (slot of slots.controls; track slot; let i = $index) {
+        <div class="schedule-when" [formGroupName]="i">
+          <div class="schedule-field">
+            <label [for]="'schedule-date-' + i">Jour</label>
+            <input [id]="'schedule-date-' + i" formControlName="date" type="date" [min]="minDate">
+            @if (slot.controls.date.touched && slot.controls.date.invalid) {
+              <p class="schedule-error">Choisissez un jour.</p>
+            }
+          </div>
+
+          <div class="schedule-field">
+            <label [for]="'schedule-time-' + i">Heure (facultatif)</label>
+            <input [id]="'schedule-time-' + i" formControlName="time" type="time">
+          </div>
+
+          @if (slots.length > 1) {
+            <button type="button"
+                    class="schedule-remove"
+                    [attr.aria-label]="'Retirer la date ' + (i + 1)"
+                    (click)="removeSlot(i)">
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   height="18px"
+                   viewBox="0 -960 960 960"
+                   width="18px"
+                   fill="currentColor"
+                   aria-hidden="true"
+              >
+                <path
+                  d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+              </svg>
+            </button>
+          }
+        </div>
+      }
+
+      @if (slots.hasError('duplicate')) {
+        <p class="schedule-error">Une même date figure deux fois.</p>
+      }
+
+      @if (slots.length < maxSlots) {
+        <button type="button" class="schedule-add" (click)="addSlot()">+ Ajouter une date</button>
+      }
+    </div>
+
+    <p class="schedule-hint">
+      Sans heure, la diffusion est placée automatiquement dans la fenêtre de
+      publication du jour, répartie avec les autres publications. Une heure
+      saisie est fixée et ne bougera plus. Si une date ne peut pas être
+      retenue, aucune n'est programmée.
+    </p>
+    }
+
+    <fieldset class="schedule-field">
+      <legend>Canaux</legend>
+      <label class="schedule-channel">
+        <input type="checkbox" formControlName="facebook">
+        Facebook
+      </label>
+      <label class="schedule-channel schedule-channel-soon">
+        <input type="checkbox" disabled>
+        Intramuros (bientôt)
+      </label>
+      @if (form.controls.facebook.touched && form.controls.facebook.invalid) {
+        <p class="schedule-error">Choisissez au moins un canal.</p>
+      }
+    </fieldset>
+
+    <div class="modal-actions">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
+        Annuler
+      </button>
+      <button type="submit" class="primary" [disabled]="saving()">
+        @if (saving()) {
+          <!-- Fond bleu nuit : c'est la variante `dark` du loader. -->
+          <app-loader size="sm" variant="dark" label="Programmation en cours…" />
+        }
+        {{ mode() === 'repeat' ? 'Programmer la répétition' : 'Programmer' }}
+      </button>
+    </div>
+  </form>
+</div>
