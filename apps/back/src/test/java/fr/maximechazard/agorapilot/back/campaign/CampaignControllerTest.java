@@ -122,7 +122,7 @@ class CampaignControllerTest {
                            .contentType(MediaType.APPLICATION_JSON)
                            .content("""
                                    {"name":"Marché de Noël","description":"Toutes les annonces du marché",
-                                    "startDate":"2026-12-01T09:00:00","endDate":"2026-12-24T23:59:00"}"""))
+                                    "startDate":"2099-12-01T09:00:00","endDate":"2099-12-24T23:59:00"}"""))
                    .andExpect(status().isCreated())
                    .andExpect(jsonPath("$.id").value(3));
         }

@@ -38,8 +38,15 @@ import java.util.Optional;
 @Slf4j
 public class FacebookConnectionService {
 
-    /** Ce qu'il faut pour publier sur la Page, et la retrouver parmi celles du compte. */
-    static final List<String> SCOPES = List.of("pages_show_list", "pages_read_engagement", "pages_manage_posts");
+    /**
+     * Ce qu'il faut pour publier sur la Page, et la retrouver parmi celles du compte.
+     * <p>
+     * {@code business_management} : une Page détenue par un portefeuille Business, que
+     * le compte gère par ce portefeuille, n'apparaît dans {@code /me/accounts} qu'avec
+     * cette permission (constaté le 2026-12-03 sur la Page de production).
+     */
+    static final List<String> SCOPES = List.of(
+            "pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management");
     static final String PUBLISH_SCOPE = "pages_manage_posts";
     static final String CALLBACK_PATH = "/api/channels/facebook/callback";
     static final String ACCESS_DENIED = "access_denied";
