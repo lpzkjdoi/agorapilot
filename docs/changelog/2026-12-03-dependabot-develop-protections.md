@@ -27,6 +27,9 @@ Hors dépôt (avec Maxime, dans le navigateur et par l'API GitHub) :
   modification et force-push interdits, sans contournement possible.
 - Ruleset **« Création des tags de version »** sur `refs/tags/v*` : création
   réservée au rôle Repository admin.
+- Les 11 PR Dependabot ouvertes vers `main` (#96 à #106) **redirigées vers
+  `develop`** plutôt que fermées : pour Dependabot, fermer une PR revient à
+  ignorer cette version.
 
 Dans le dépôt :
 
