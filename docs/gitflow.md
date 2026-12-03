@@ -124,9 +124,11 @@ reclassements à la main.
 | Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), **attend l'approbation** de l'environnement `production`, puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)), puis publie la GitHub Release du tag avec des notes générées |
 | PR labels | `.github/workflows/pr-labels.yml` | ouverture, édition, poussée d'une PR vers `develop`, `main` (`pull_request_target`) | Pose les labels de type et de zone qui rangent la PR dans les notes de version (cf. [Notes de version](#notes-de-version)) |
 
-Les montées de dépendances sont proposées en PR par Dependabot
-([`.github/dependabot.yml`](../.github/dependabot.yml)), chaque lundi, pour npm,
-Maven et les actions GitHub. Ces PR passent par « PR checks » comme les autres :
+Les montées de dépendances sont proposées en PR **vers `develop`** par Dependabot
+([`.github/dependabot.yml`](../.github/dependabot.yml), `target-branch: develop`),
+chaque lundi, pour npm, Maven et les actions GitHub. Dependabot ne lit sa
+configuration que sur `main`, la branche par défaut : un changement de
+`dependabot.yml` ne prend effet qu'une fois la version suivante publiée. Ces PR passent par « PR checks » comme les autres :
 une montée qui casse les tests ne peut pas être fusionnée.
 
 ### Pourquoi un workflow « PR checks »
@@ -161,6 +163,22 @@ Réglage côté GitHub — *Settings → Rules → Rulesets → New branch rules
 | Require status checks to pass | ✔ → ajouter `All checks green` |
 | Require branches to be up to date before merging | ✔ |
 | Block force pushes | ✔ |
+
+C'est **le seul mécanisme de protection des branches** : la protection
+« classique » qui restait sur `main` (onglet Branches) a été supprimée le
+2026-12-03. Elle verrouillait `main` en lecture seule et exigeait un statut
+`Back CI / back-tests` disparu, ce qui bloquait la première publication.
+
+**Tags de version** — deux rulesets sur `refs/tags/v*` :
+
+| Ruleset | Règles | Contournement |
+|---|---|---|
+| Tags de version immuables | suppression, modification et force-push interdits | aucun, admins compris |
+| Création des tags de version | création interdite | rôle Repository admin |
+
+Un tag publié désigne donc pour toujours le commit déployé : un retour arrière
+(`workflow_dispatch` de « Deploy prod ») redéploie exactement cette version. Un
+tag poussé par erreur ne peut pas être retiré : la version suivante le remplace.
 
 > **Le lint front est bloquant** depuis le 2026-07-25, le code ayant été aligné sur les règles. La seule exception est documentée sur place, dans `navbar-button.component.ts` : ce composant s'applique en attribut sur un `<button>` natif, là où `@angular-eslint/component-selector` attend un sélecteur d'élément.
 
