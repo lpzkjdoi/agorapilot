@@ -36,7 +36,7 @@ s'arrêter au premier réglage s'il ne suffit pas.
 | Identifiant de la Page | `FACEBOOK_PAGE_ID` (Variable) | `1144547398751185` |
 | Version de l'API Graph | `FACEBOOK_API_VERSION` (Variable, défaut `v25.0`) | `v25.0` |
 | URI de redirection OAuth | déclarée dans l'app Meta | `https://<PREPROD_HOST>/api/channels/facebook/callback` |
-| Permissions | demandées par AgoraPilot à la connexion | `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` |
+| Permissions | demandées par AgoraPilot à la connexion | `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `business_management` |
 
 ## 1. Créer l'app
 
@@ -113,14 +113,31 @@ de la personne qui connecte, jamais par les serveurs de Facebook.
 
 ## 4. Permissions et rôles
 
-AgoraPilot demande trois permissions à la connexion
-(`FacebookConnectionService.SCOPES`) :
+AgoraPilot demande quatre permissions à la connexion
+(`FacebookConnectionService.SCOPES`). Elles doivent toutes figurer dans le cas
+d'utilisation « Tout gérer sur votre Page » de l'app (Cas d'utilisation →
+Personnaliser), au statut « Prête pour le test » : sinon, bouton « Ajouter ».
 
 | Permission | Pourquoi |
 |---|---|
 | `pages_show_list` | lister les Pages du compte pour y trouver `FACEBOOK_PAGE_ID` |
 | `pages_read_engagement` | lire les informations de la Page |
 | `pages_manage_posts` | **publier** ; son absence suspend le canal au contrôle quotidien |
+| `business_management` | faire apparaître une Page **détenue par un portefeuille Business** parmi celles du compte |
+
+Sans `business_management`, une Page qui appartient à un portefeuille Business
+et que le compte gère *par ce portefeuille* n'apparaît pas dans `/me/accounts`,
+même cochée dans la boîte de dialogue : la connexion échoue avec « Le compte
+Facebook connecté n'administre pas la Page ». C'est le cas de la Page de
+production (« Ville de La Buisse », portefeuille du même nom), constaté le
+2026-12-03 au Graph Explorer ; la Page de test de la préproduction, gérée en
+direct, n'en avait pas besoin.
+
+Pour vérifier qu'un compte voit bien la Page, avant tout déploiement : Graph
+Explorer (`https://developers.facebook.com/tools/explorer/<FACEBOOK_CLIENT_ID>/`),
+app de l'environnement, autorisations `pages_show_list` et `business_management`,
+« Generate Access Token », puis `GET me/accounts?fields=id,name,tasks`. La Page
+doit figurer dans la réponse avec la tâche `CREATE_CONTENT`.
 
 Tant que l'app est en **mode développement**, ou n'a que l'accès standard à ces
 permissions, seules les personnes qui ont un **rôle dans l'app** (administrateur,
@@ -169,8 +186,8 @@ confidentialité** et une **catégorie** (c'est ce que liste le bandeau
 Restent **à confirmer dans la console Meta** au moment de la mise en production :
 
 - l'obligation, ou non, de faire examiner l'app (App Review) pour obtenir
-  l'accès avancé à `pages_manage_posts`. Si seules des personnes qui ont un rôle
-  dans l'app connectent la Page, l'accès standard pourrait suffire ;
+  l'accès avancé à `pages_manage_posts` et `business_management`. Si seules
+  des personnes qui ont un rôle dans l'app connectent la Page, l'accès standard pourrait suffire ;
 - la vérification de l'entreprise (Business Verification), si Meta l'exige
   pour cet accès.
 
@@ -199,7 +216,7 @@ dire qu'aucune connexion n'a jamais abouti.
 | « Facebook a refusé la connexion : … le domaine de cette URL n'est pas inscrit dans ceux de l'application … » (code `1349048` dans les logs nginx) | Un des trois réglages [« En bref »](#en-bref--les-trois-réglages-sans-lesquels-la-connexion-échoue) manque ou n'est pas enregistré | Les vérifier **tous les trois**, enregistrer, réessayer |
 | « Demande de connexion inconnue ou déjà utilisée » | Retour rejoué, ou version antérieure à la PR #69 qui masquait l'erreur de Facebook | Recommencer depuis AgoraPilot ; lire le motif réel dans les logs nginx (`/api/channels/facebook/callback?error_message=…`) |
 | « URL bloquée » (sur Facebook) | URI de redirection absente ou différente | Étape 3 : recopier l'URI exacte |
-| « Le compte Facebook connecté n'administre pas la Page … » | Mauvais compte, ou `FACEBOOK_PAGE_ID` erroné | Se connecter avec un administrateur de la Page ; vérifier l'identifiant |
+| « Le compte Facebook connecté n'administre pas la Page … » | Mauvais compte, `FACEBOOK_PAGE_ID` erroné, ou Page d'un portefeuille Business sans `business_management` | Se connecter avec un administrateur de la Page ; vérifier l'identifiant ; vérifier au Graph Explorer (étape 4) que la Page remonte dans `me/accounts` |
 | « La permission pages_manage_posts n'a pas été accordée à AgoraPilot. » | Permission décochée dans la boîte de dialogue | Reconnecter en acceptant toutes les permissions |
 | « Facebook a refusé la connexion : … » | Secret erroné, app désactivée, compte sans rôle dans l'app | Étapes 2 et 4 |
 | « Demande de connexion expirée » | Plus de 10 minutes sur Facebook | Recommencer depuis AgoraPilot |

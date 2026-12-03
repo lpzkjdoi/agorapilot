@@ -98,7 +98,8 @@ class FacebookConnectionServiceTest {
             assertThat(url.getQueryParams().getFirst("client_id")).isEqualTo("client-id");
             assertThat(url.getQueryParams().getFirst("state")).isEqualTo(saved.getValue().getState());
             assertThat(decoded(url, "redirect_uri")).isEqualTo(FRONT + "/api/channels/facebook/callback");
-            assertThat(decoded(url, "scope")).isEqualTo("pages_show_list,pages_read_engagement,pages_manage_posts");
+            assertThat(decoded(url, "scope"))
+                    .isEqualTo("pages_show_list,pages_read_engagement,pages_manage_posts,business_management");
         }
 
         @Test
