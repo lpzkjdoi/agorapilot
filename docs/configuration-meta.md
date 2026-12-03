@@ -176,6 +176,13 @@ la permission `pages_manage_posts`.
 
 ## 6. Mode Live (avant la production)
 
+**Politique de confidentialité d'AgoraPilot** : `https://<hôte>/confidentialite.html`
+(fichier statique `apps/front/public/confidentialite.html`, servi sans
+connexion). Elle sert aussi d'URL d'instructions de suppression des données :
+`https://<hôte>/confidentialite.html#suppression`. Constaté le 2026-12-03 sur
+l'app de prod : c'est **la seule condition** que la page « Publier » de la
+console réclamait.
+
 En mode développement, **les posts publiés ne sont visibles que des comptes qui
 ont un rôle dans l'app**. Pour une Page publique, l'app doit passer en **mode
 Live** (bascule en haut de la console). Meta exige pour cela, dans Paramètres
