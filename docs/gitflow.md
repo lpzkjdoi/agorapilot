@@ -153,16 +153,31 @@ conditionnée à un seul statut obligatoire, **`All checks green`**. C'est
 volontairement le seul : ajouter demain une CI (mobile, e2e, scan de sécurité)
 suffit à la rendre bloquante sans retoucher la configuration du dépôt.
 
-Réglage côté GitHub — *Settings → Rules → Rulesets → New branch ruleset* :
+Réglage côté GitHub — *Settings → Rules → Rulesets*, **un ruleset par
+branche** (scindé le 2026-12-03) :
 
-| Réglage | Valeur |
-|---|---|
-| Target branches | `develop`, `main` |
-| Restrict deletions | ✔ |
-| Require a pull request before merging | ✔ |
-| Require status checks to pass | ✔ → ajouter `All checks green` |
-| Require branches to be up to date before merging | ✔ |
-| Block force pushes | ✔ |
+| Réglage | `develop` | `main` |
+|---|---|---|
+| Restrict deletions | ✔ | ✔ |
+| Block force pushes | ✔ | ✔ |
+| Require a pull request before merging | ✔ | ✔ |
+| Méthodes de fusion autorisées | merge, squash, rebase | **merge uniquement** |
+| Require status checks to pass | ✔ → `All checks green` | ✔ → `All checks green` |
+| Require branches to be up to date before merging | ✔ | **non** |
+
+Pourquoi `main` diffère :
+
+- **Pas de branche à jour exigée.** `main` ne reçoit que `develop` (et les
+  hotfix). Après chaque publication, il lui manque seulement le commit de
+  fusion de la version précédente, sans aucun fichier : exiger une branche à
+  jour imposait une PR de synchronisation `main` → `develop` avant chaque
+  version (la #112 pour la v1.0.1), pour rien. La CI d'une PR teste de toute
+  façon le résultat de la fusion avec la cible. Sur `develop`, où plusieurs
+  PR arrivent en parallèle, la règle reste utile : « Update branch » la
+  satisfait.
+- **Fusion par « Merge » uniquement.** Un squash ou un rebase de `develop`
+  dans `main` créerait des commits que `develop` n'a pas : les deux branches
+  divergeraient.
 
 C'est **le seul mécanisme de protection des branches** : la protection
 « classique » qui restait sur `main` (onglet Branches) a été supprimée le
@@ -230,7 +245,7 @@ Prérequis avant le premier déploiement prod :
 
 ## Recommandations d'outillage GitHub
 
-- **Protection de branches** sur `main` et `develop` : CI verte requise avant merge (ruleset actif, constaté le 2026-11-18).
+- **Protection de branches** sur `main` et `develop` : CI verte requise avant merge (rulesets actifs, un par branche depuis le 2026-12-03).
 - Pull Requests **obligatoires**, ouvertes prêtes à relire, pour toute contribution destinée
   à `develop` / `main`, afin de conserver la trace et la revue.
 
