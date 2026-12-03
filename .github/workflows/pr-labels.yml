@@ -8,15 +8,18 @@
 # Ne retire jamais de label : un type corrigé à la main reste en place, et le
 # workflow ne repose pas de type sur une PR qui en a déjà un.
 #
-# `pull_request_target` : le jeton peut écrire les labels, y compris sur une PR
-# de Dependabot. Le workflow et le script viennent de la branche cible, jamais
-# de la PR, et aucun code de la PR n'est exécuté : seuls son titre, ses branches
-# et la liste de ses fichiers sont lus.
+# `pull_request`, et non `pull_request_target` : GitHub bloque ce dernier par
+# défaut sur un dépôt public (« Startup failure »), et l'autoriser assouplirait
+# une protection pour rien. Avec `pull_request`, la clé `permissions` ci-dessous
+# donne au jeton le droit d'écrire les labels sur les PR ouvertes depuis le
+# dépôt, Dependabot compris. Une PR venue d'un fork reçoit un jeton en lecture
+# seule : elle n'est pas étiquetée (avertissement, pas d'échec), un label se
+# pose alors à la main.
 
 name: PR labels
 
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened, edited, reopened, synchronize ]
     branches: [ develop, main ]
 
@@ -27,13 +30,14 @@ concurrency:
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 jobs:
   label:
     name: Étiqueter la PR
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout de la branche cible
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
@@ -63,10 +67,15 @@ jobs:
 
             core.info(`PR #${pr.number} « ${pr.title} » : ${add.length ? add.join(', ') : 'rien à ajouter'}`);
             if (add.length > 0) {
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: pr.number,
-                labels: add,
-              });
+              try {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  labels: add,
+                });
+              } catch (error) {
+                if (error.status !== 403) throw error;
+                core.warning(`Labels non posés (jeton en lecture seule, PR d'un fork ?) : ${add.join(', ')}`);
+              }
             }

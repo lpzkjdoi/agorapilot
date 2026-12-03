@@ -93,3 +93,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-03 | [Permission `business_management` pour les Pages d'un portefeuille Business](./changelog/2026-12-03-facebook-business-management.md) | _voir PR_ |
 | 2026-12-03 | [Notes de version générées par GitHub, rubriques à emojis](./changelog/2026-12-03-notes-de-version.md) | _voir PR_ |
 | 2026-12-03 | [Dependabot vers `develop`, protections de `main` et des tags de version](./changelog/2026-12-03-dependabot-develop-protections.md) | _voir PR_ |
+| 2026-12-03 | [Étiquetage des PR : `pull_request` au lieu de `pull_request_target`](./changelog/2026-12-03-pr-labels-pull-request.md) | _voir PR_ |

@@ -122,7 +122,7 @@ reclassements à la main.
 | Front CI | `.github/workflows/front-ci.yml` | push sur `main`, `develop` (chemins `apps/front/**`) + appel par PR checks | `npm ci`, lint, tests Vitest, build prod |
 | Deploy preprod | `.github/workflows/deploy-preprod.yml` | push sur `develop` (chemins `apps/**`, compose preprod) + manuel | Publie les images `preprod-<sha>` sur GHCR, scan Trivy (non bloquant), régénère le `.env` du VPS, `pull` + `up -d`, vérifie la santé |
 | Deploy prod | `.github/workflows/deploy-prod.yml` | tag `vX.Y.Z` contenu dans `main` + manuel (retour arrière) | Publie les images `prod-X.Y.Z`, scan Trivy (non bloquant), **attend l'approbation** de l'environnement `production`, puis même déploiement SSH dans `/opt/agorapilot/prod` (cf. [`deploiement-prod.md`](./deploiement-prod.md)), puis publie la GitHub Release du tag avec des notes générées |
-| PR labels | `.github/workflows/pr-labels.yml` | ouverture, édition, poussée d'une PR vers `develop`, `main` (`pull_request_target`) | Pose les labels de type et de zone qui rangent la PR dans les notes de version (cf. [Notes de version](#notes-de-version)) |
+| PR labels | `.github/workflows/pr-labels.yml` | ouverture, édition, poussée d'une PR vers `develop`, `main` (`pull_request`) | Pose les labels de type et de zone qui rangent la PR dans les notes de version (cf. [Notes de version](#notes-de-version)) |
 
 Les montées de dépendances sont proposées en PR **vers `develop`** par Dependabot
 ([`.github/dependabot.yml`](../.github/dependabot.yml), `target-branch: develop`),
