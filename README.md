@@ -122,12 +122,17 @@ ne rien perdre.
 - [ ] Implémentation du canal Intramuros (pour l'instant seulement une valeur d'enum et des tokens de design)
 - [ ] Appliquer Prettier au code front et le vérifier en CI (installé, scripts `format` / `format:check` présents, mais 136 fichiers non conformes)
 - [ ] Fournir un `.env.example` pour le développement local (seul `.env.preprod.example` existe), avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte
-- [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre
+- [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre :
+  - [ ] **Entité « Événement »** (nom à arrêter) : relier publications et campagnes à l'événement qu'elles annoncent (concert, marché, cérémonie…), avec au moins sa date et son lieu. Préalable aux fonctionnalités IA ci-dessous, qui ont besoin de savoir ce qu'est un événement
+  - [ ] **Résumé du week-end** : au clic d'un bouton, générer à partir d'un modèle (template) un résumé des actions et événements du week-end — nécessite l'entité Événement
+  - [ ] **Aide à la rédaction** : générer, résumer ou reformuler le texte d'une publication, à la création comme à la modification
+  - [ ] **Traitement des mails reçus** : à la réception d'un mail, lire le texte et récupérer les affiches pour préparer en brouillon une publication et/ou une campagne dédiée (cf. la proposition : mail traité comme une entrée non fiable, visuels traités par le backend, rien ne part sans validation)
 - [x] **Export XLSX d'une publication** au format d'import EventProxy (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-export-xlsx-eventproxy.md)) : titre, description et ville ; dates, catégorie, image, liens et adresse restent à compléter dans l'outil
 - [x] **Carte publication** : remplacer le bouton « … » par un bouton « Supprimer » (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-carte-bouton-supprimer.md))
 - [ ] **Application responsive** : toutes les pages utilisables sur tablette et mobile
 - [x] **Grille des publications plus dense** : jusqu'à 5 cartes par ligne en plein écran (2026-11-17, cf. [changelog](docs/changelog/2026-11-17-grille-5-colonnes.md))
-- [ ] **Médiathèque : retrouver ses visuels** — recherche et/ou dossiers, **à réfléchir ensemble**
+- [ ] **Médiathèque : retrouver ses visuels** — recherche, **à réfléchir ensemble**
+- [ ] **Médiathèque : classer les médias dans des dossiers**
 
 ### Fait
 
