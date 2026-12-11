@@ -197,16 +197,22 @@ dans `#deploiements` (catégorie PRODUCTION), qu'il ait réussi ou non :
 - **titre** : ce qui s'est passé (🚀 nouvelle version, 🎉 première mise en
   production, 🔁 redéploiement, ⏪ retour arrière, ❌ échec, ⏹️ annulation),
   en lien vers les notes de version (ou vers le run en cas d'échec) ;
-- **passage de version** en gras (`1.9.1 → 1.9.2`) et sa nature (corrective,
-  mineure, majeure). La version précédente est lue dans l'`IMAGE_TAG` du
-  `.env` du VPS avant le déploiement ;
-- **contenu de la version** : une ligne par PR, précédée de l'emoji de sa
-  rubrique dans les notes (✨, 🐛…), douze au plus ;
+- **grille du passage de version**, trois cases sur une ligne : Avant
+  (`1.9.1`), Après (`1.9.2`), Nature (corrective, mineure, majeure,
+  redéploiement, retour arrière). En cas d'échec : En ligne, Demandée,
+  Résultat. La version précédente est lue dans l'`IMAGE_TAG` du `.env` du VPS
+  avant le déploiement ;
+- **Au programme** : une ligne par PR, précédée de l'emoji de sa rubrique dans
+  les notes (✨, 🐛…), douze au plus ;
 - en cas d'échec, si la production a été touchée, et l'étape en échec ; en
   cas de réussite, un scan Trivy ou une Release ratés, « à vérifier » ;
 - **liens** sur une ligne : notes de version, comparaison des tags, site, run ;
-- en bas, sur une ligne : auteur et déclencheur, durée, images construites ou
-  réutilisées.
+- en bas, une seconde grille : auteur et déclencheur, durée, images
+  construites ou réutilisées.
+
+Discord n'affiche pas de tableau Markdown : les grilles sont faites de cases
+`inline`, rangées par trois. Comme la description d'une carte s'affiche
+toujours avant ses cases, la carte n'a pas de description.
 
 Le webhook est le secret **de dépôt** `DISCORD_DEPLOIEMENTS_URL` (Settings →
 Secrets and variables → Actions), et non un secret de l'environnement

@@ -32,8 +32,8 @@ export const JOB_LABELS = Object.freeze({
   release: 'Publication de la Release',
 });
 
-// Limites de Discord : 256 caractères de titre, 4096 de description.
-const DESCRIPTION_MAX = 4096;
+// Limites de Discord : 256 caractères de titre, 1024 par valeur de case.
+const FIELD_MAX = 1024;
 const NOTES_MAX_LINES = 12;
 
 /** Compare deux versions `X.Y.Z` ; renvoie <0, 0 ou >0. */
@@ -77,7 +77,8 @@ export function formatDuration(startIso, endIso) {
 /**
  * Les PR des notes générées par GitHub, une par ligne, précédées de l'emoji de
  * leur rubrique (`### ✨ Nouveautés` → `✨ Titre`), sans auteurs, numéros ni
- * « Full Changelog ». Au plus `max` lignes, puis le nombre de PR restantes.
+ * « Full Changelog ». Au plus `max` lignes, et de quoi tenir dans une case de
+ * carte, puis le nombre de PR restantes.
  */
 export function summarizeReleaseNotes(body, max = NOTES_MAX_LINES) {
   if (!body) return null;
@@ -97,6 +98,8 @@ export function summarizeReleaseNotes(body, max = NOTES_MAX_LINES) {
   }
   if (items.length === 0) return null;
   const shown = items.slice(0, max);
+  // Place gardée pour la ligne « … et N autres modifications ».
+  while (shown.length > 1 && shown.join('\n').length > FIELD_MAX - 40) shown.pop();
   const rest = items.length - shown.length;
   if (rest > 0) shown.push(`… et ${rest} autre${rest > 1 ? 's' : ''} modification${rest > 1 ? 's' : ''}`);
   return shown.join('\n');
@@ -145,14 +148,24 @@ export function buildDeployMessage(info) {
   const prev = isVersion(info.previousVersion) ? info.previousVersion : null;
   const v = info.version;
 
-  // La carte se lit de haut en bas : ce qui s'est passé (titre), le passage
-  // de version, ce que contient la version, puis les liens. Les détails du run
-  // tiennent sur une seule ligne de champs, en bas.
+  // Discord affiche la description avant les cases : tout passe donc en cases,
+  // pour ouvrir la carte sur la grille du passage de version. Les cases
+  // `inline` consécutives se rangent par trois sur une ligne ; une case non
+  // `inline` occupe toute la largeur.
+  const cell = (name, value) => ({ name, value, inline: true });
+  const block = (name, value) => ({ name, value: truncate(value, FIELD_MAX), inline: false });
+
   let title;
   let color;
   let url = runUrl;
-  const description = [];
+  const fields = [];
   const links = [];
+
+  // Étapes qui ne sont pas allées au bout. En cas de réussite, il peut s'agir
+  // du scan Trivy ou de la Release : la version est en ligne, mais à vérifier.
+  const problems = Object.entries(JOB_LABELS)
+    .filter(([job]) => ['failure', 'cancelled'].includes(info.needs?.[job]?.result))
+    .map(([job, label]) => `${info.needs[job].result === 'failure' ? '❌' : '⏹️'} ${label}`);
 
   if (status === 'success') {
     url = releaseUrl;
@@ -163,19 +176,22 @@ export function buildDeployMessage(info) {
       rollback: { title: `⏪ Retour à AgoraPilot ${v}`, color: COLORS.rollback },
     }[transition.kind]);
 
-    description.push(
-      {
-        first: `**${v}** · première version en production`,
-        upgrade: `**${prev} → ${v}** · version ${transition.level}`,
-        redeploy: `**${v}** · même version, redéployée`,
-        rollback: `**${prev} → ${v}** · retour à une version antérieure`,
-      }[transition.kind],
+    fields.push(
+      cell('Avant', prev ?? '—'),
+      cell('Après', `**${v}**`),
+      cell('Nature', {
+        first: 'première mise en ligne',
+        upgrade: `version ${transition.level}`,
+        redeploy: 'redéploiement',
+        rollback: 'retour arrière',
+      }[transition.kind]),
     );
 
     const notes = transition.kind === 'upgrade' || transition.kind === 'first'
       ? summarizeReleaseNotes(info.releaseBody)
       : null;
-    if (notes) description.push('', notes);
+    if (notes) fields.push(block('Au programme', notes));
+    if (problems.length) fields.push(block('À vérifier', problems.join('\n')));
 
     links.push(`📝 [Notes de version](${releaseUrl})`);
     if (prev && transition.kind === 'upgrade') {
@@ -187,41 +203,31 @@ export function buildDeployMessage(info) {
     title = cancelled ? `⏹️ Déploiement de la ${v} annulé` : `❌ Le déploiement de la ${v} a échoué`;
     color = cancelled ? COLORS.cancelled : COLORS.failure;
 
-    description.push(prev ? `**${prev} → ${v}** n'a pas abouti.` : `**${v}** n'a pas abouti.`);
-    if (info.needs?.deploy?.result === 'failure') {
-      description.push(
-        `⚠️ L'échec a eu lieu pendant le déploiement sur le VPS : vérifier que https://${info.prodHost ?? 'la production'} répond.`,
-      );
-    } else {
-      // Sans version précédente connue, on ne dit pas laquelle reste en ligne :
-      // le job `deploy`, qui la relève, n'a pas tourné.
-      description.push(`La production n'a pas été touchée${prev ? ` : la ${prev} reste en ligne` : ''}.`);
-    }
+    // Sans version précédente connue, on ne dit pas laquelle est en ligne :
+    // le job `deploy`, qui la relève, n'a pas tourné.
+    fields.push(
+      cell('En ligne', prev ?? 'inchangée'),
+      cell('Demandée', `**${v}**`),
+      cell('Résultat', cancelled ? 'annulé' : 'échec'),
+    );
+    fields.push(
+      block(
+        'Production',
+        info.needs?.deploy?.result === 'failure'
+          ? `⚠️ L'échec a eu lieu pendant le déploiement sur le VPS : vérifier que https://${info.prodHost ?? 'la production'} répond.`
+          : `Pas touchée${prev ? ` : la ${prev} reste en ligne` : ''}.`,
+      ),
+    );
+    if (problems.length) fields.push(block('Étape en échec', problems.join('\n')));
   }
   links.push(`⚙️ [Voir le run](${runUrl})`);
+  fields.push(block('Liens', links.join('  ·  ')));
 
-  // Étapes qui ne sont pas allées au bout. En cas de réussite, il peut s'agir
-  // du scan Trivy ou de la Release : la version est en ligne, mais à vérifier.
-  const problems = Object.entries(JOB_LABELS)
-    .filter(([job]) => ['failure', 'cancelled'].includes(info.needs?.[job]?.result))
-    .map(([job, label]) => `${info.needs[job].result === 'failure' ? '❌' : '⏹️'} ${label}`);
-  if (problems.length) {
-    description.push('', `**${status === 'success' ? 'À vérifier' : 'Étape en échec'}**`, ...problems);
-  }
-
-  description.push('', links.join('  ·  '));
-
-  const fields = [
-    {
-      name: 'Par',
-      value: `${info.actor} · ${info.event === 'push' ? `tag ${tag}` : 'relance manuelle'}`,
-      inline: true,
-    },
-  ];
+  fields.push(cell('Par', `${info.actor} · ${info.event === 'push' ? `tag ${tag}` : 'relance manuelle'}`));
   const duration = formatDuration(info.runStartedAt, info.now);
-  if (duration) fields.push({ name: 'Durée', value: duration, inline: true });
+  if (duration) fields.push(cell('Durée', duration));
   if (info.needs?.check?.result === 'success') {
-    fields.push({ name: 'Images', value: info.imagesRebuilt ? 'construites' : 'réutilisées', inline: true });
+    fields.push(cell('Images', info.imagesRebuilt ? 'construites' : 'réutilisées'));
   }
 
   return {
@@ -231,7 +237,6 @@ export function buildDeployMessage(info) {
       {
         title: truncate(title, 256),
         url,
-        description: truncate(description.join('\n'), DESCRIPTION_MAX),
         color,
         fields,
         footer: { text: `AgoraPilot · prod${info.sha ? ` · ${info.sha.slice(0, 7)}` : ''}` },

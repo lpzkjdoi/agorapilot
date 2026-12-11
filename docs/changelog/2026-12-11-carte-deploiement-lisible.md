@@ -11,25 +11,29 @@ par PR : Maxime la trouvait difficile à lire.
 
 `.github/scripts/deploy-notification.mjs` :
 
-- tout l'essentiel passe dans la description, lue de haut en bas : passage de
-  version en gras, puis une ligne par PR précédée de l'emoji de sa rubrique
-  (`✨ Exporter…`, `🐛 Corriger…`), sans auteur ni numéro, douze au plus, puis
-  les liens sur une seule ligne (📝 notes, 🔀 comparer, 🌐 site, ⚙️ run) ;
-- les détails du run tiennent sur une ligne de trois champs courts en bas :
-  Par (auteur et déclencheur), Durée, Images ;
+- la carte s'ouvre sur une **grille** de trois cases : Avant, Après, Nature
+  (En ligne, Demandée, Résultat en cas d'échec). Discord n'affiche pas les
+  tableaux Markdown ; les cases `inline` se rangent par trois. La description
+  s'affichant toujours avant les cases, tout passe en cases ;
+- **Au programme** : une ligne par PR précédée de l'emoji de sa rubrique
+  (`✨ Exporter…`, `🐛 Corriger…`), sans auteur ni numéro, douze au plus et
+  dans la limite de 1024 caractères d'une case ;
+- **Liens** sur une seule ligne (📝 notes, 🔀 comparer, 🌐 site, ⚙️ run) ;
+- en bas, une seconde grille : Par (auteur et déclencheur), Durée, Images ;
 - le titre renvoie aux notes de version (au run en cas d'échec) ;
 - titres raccourcis (« 🚀 AgoraPilot 1.9.2 est en ligne », « ❌ Le
   déploiement de la 1.9.2 a échoué ») ;
-- étapes en échec ou à vérifier listées dans la description, sous un intertitre.
+- étapes en échec ou à vérifier dans une case dédiée.
 
 `docs/deploiement-prod.md` : description de la carte mise à jour.
 
 ## Vérification
 
-- `node --test '.github/scripts/*.test.mjs'` : 40 tests verts ; la description
-  complète d'une réussite et d'un échec de build est vérifiée mot pour mot.
-- Deux cartes d'essai envoyées dans `#deploiements` (réussite de la v1.0.1
-  avec ses vraies notes, échec de build).
+- `node --test '.github/scripts/*.test.mjs'` : 42 tests verts ; ordre et
+  contenu des cases vérifiés pour une réussite et un échec de build, limites
+  de Discord (25 cases, 1024 caractères par case) comprises.
+- Cartes d'essai envoyées dans `#deploiements` à chaque étape (réussite de la
+  v1.0.1 avec ses vraies notes, échec de build).
 
 ## Commit
 

@@ -49,7 +49,8 @@ const info = (overrides) => ({
 });
 
 const embed = (overrides) => buildDeployMessage(info(overrides)).embeds[0];
-const field = (e, name) => e.fields.find((f) => f.name.includes(name))?.value;
+const field = (e, name) => e.fields.find((f) => f.name === name)?.value;
+const names = (e) => e.fields.map((f) => (f.inline ? `[${f.name}]` : f.name));
 
 describe('compareVersions', () => {
   it('compare numériquement chaque partie', () => {
@@ -110,6 +111,13 @@ describe('summarizeReleaseNotes', () => {
     assert.equal(summarizeReleaseNotes(body), '• Ajouter une page');
   });
 
+  it('tient dans une case de carte (1024 caractères)', () => {
+    const many = Array.from({ length: 12 }, (_, i) => `* ${'x'.repeat(150)} ${i} by @x in https://github.com/o/r/pull/${i}`).join('\n');
+    const summary = summarizeReleaseNotes(many);
+    assert.ok(summary.length <= 1024);
+    assert.match(summary, /… et \d+ autres modifications$/);
+  });
+
   it('renvoie null sans PR', () => {
     assert.equal(summarizeReleaseNotes('**Full Changelog**: …'), null);
     assert.equal(summarizeReleaseNotes(undefined), null);
@@ -139,33 +147,32 @@ describe('infoFromEnv', () => {
 });
 
 describe('buildDeployMessage', () => {
-  it('annonce une nouvelle version : passage de version, contenu, liens', () => {
+  it('ouvre sur la grille Avant / Après / Nature, puis le contenu et les liens', () => {
     const e = embed();
     assert.equal(e.title, '🚀 AgoraPilot 1.9.2 est en ligne');
     assert.equal(e.url, 'https://github.com/lpzkjdoi/agorapilot/releases/tag/v1.9.2');
     assert.equal(e.color, COLORS.success);
+    assert.equal(e.description, undefined);
+    assert.deepEqual(names(e), ['[Avant]', '[Après]', '[Nature]', 'Au programme', 'Liens', '[Par]', '[Durée]', '[Images]']);
+    assert.equal(field(e, 'Avant'), '1.9.1');
+    assert.equal(field(e, 'Après'), '**1.9.2**');
+    assert.equal(field(e, 'Nature'), 'version corrective');
     assert.equal(
-      e.description,
-      [
-        '**1.9.1 → 1.9.2** · version corrective',
-        '',
-        '✨ Exporter une campagne en XLSX',
-        '🐛 Corriger la date de début',
-        "🐛 Corriger l'ordre du calendrier",
-        '',
-        [
-          '📝 [Notes de version](https://github.com/lpzkjdoi/agorapilot/releases/tag/v1.9.2)',
-          '🔀 [Comparer](https://github.com/lpzkjdoi/agorapilot/compare/v1.9.1...v1.9.2)',
-          '🌐 [Ouvrir AgoraPilot](https://agorapilot.fr)',
-          '⚙️ [Voir le run](https://github.com/lpzkjdoi/agorapilot/actions/runs/42)',
-        ].join('  ·  '),
-      ].join('\n'),
+      field(e, 'Au programme'),
+      ['✨ Exporter une campagne en XLSX', '🐛 Corriger la date de début', "🐛 Corriger l'ordre du calendrier"].join('\n'),
     );
-    assert.deepEqual(e.fields, [
-      { name: 'Par', value: 'lpzkjdoi · tag v1.9.2', inline: true },
-      { name: 'Durée', value: '6 min 12 s', inline: true },
-      { name: 'Images', value: 'construites', inline: true },
-    ]);
+    assert.equal(
+      field(e, 'Liens'),
+      [
+        '📝 [Notes de version](https://github.com/lpzkjdoi/agorapilot/releases/tag/v1.9.2)',
+        '🔀 [Comparer](https://github.com/lpzkjdoi/agorapilot/compare/v1.9.1...v1.9.2)',
+        '🌐 [Ouvrir AgoraPilot](https://agorapilot.fr)',
+        '⚙️ [Voir le run](https://github.com/lpzkjdoi/agorapilot/actions/runs/42)',
+      ].join('  ·  '),
+    );
+    assert.equal(field(e, 'Par'), 'lpzkjdoi · tag v1.9.2');
+    assert.equal(field(e, 'Durée'), '6 min 12 s');
+    assert.equal(field(e, 'Images'), 'construites');
     assert.equal(e.footer.text, 'AgoraPilot · prod · 5fb9e11');
   });
 
@@ -177,8 +184,11 @@ describe('buildDeployMessage', () => {
     const e = embed({ version: '1.9.1', previousVersion: '1.9.2', event: 'workflow_dispatch', imagesRebuilt: false });
     assert.equal(e.title, '⏪ Retour à AgoraPilot 1.9.1');
     assert.equal(e.color, COLORS.rollback);
-    assert.match(e.description, /^\*\*1\.9\.2 → 1\.9\.1\*\* · retour à une version antérieure\n\n📝/);
-    assert.doesNotMatch(e.description, /Comparer|Exporter/);
+    assert.equal(field(e, 'Avant'), '1.9.2');
+    assert.equal(field(e, 'Après'), '**1.9.1**');
+    assert.equal(field(e, 'Nature'), 'retour arrière');
+    assert.equal(field(e, 'Au programme'), undefined);
+    assert.doesNotMatch(field(e, 'Liens'), /Comparer/);
     assert.equal(field(e, 'Par'), 'lpzkjdoi · relance manuelle');
     assert.equal(field(e, 'Images'), 'réutilisées');
   });
@@ -186,14 +196,16 @@ describe('buildDeployMessage', () => {
   it('signale un redéploiement sans lien de comparaison', () => {
     const e = embed({ previousVersion: '1.9.2', event: 'workflow_dispatch' });
     assert.equal(e.title, '🔁 AgoraPilot 1.9.2 a été redéployée');
-    assert.match(e.description, /^\*\*1\.9\.2\*\* · même version, redéployée/);
-    assert.doesNotMatch(e.description, /Comparer/);
+    assert.equal(field(e, 'Nature'), 'redéploiement');
+    assert.doesNotMatch(field(e, 'Liens'), /Comparer/);
   });
 
   it('annonce la première mise en production', () => {
     const e = embed({ previousVersion: '' });
     assert.equal(e.title, '🎉 AgoraPilot 1.9.2 est en ligne');
-    assert.match(e.description, /^\*\*1\.9\.2\*\* · première version en production\n\n✨ Exporter/);
+    assert.equal(field(e, 'Avant'), '—');
+    assert.equal(field(e, 'Nature'), 'première mise en ligne');
+    assert.match(field(e, 'Au programme'), /^✨ Exporter/);
   });
 
   it('signale un échec de build : la production est intacte', () => {
@@ -201,49 +213,52 @@ describe('buildDeployMessage', () => {
     assert.equal(e.title, '❌ Le déploiement de la 1.9.2 a échoué');
     assert.equal(e.url, 'https://github.com/lpzkjdoi/agorapilot/actions/runs/42');
     assert.equal(e.color, COLORS.failure);
-    assert.equal(
-      e.description,
-      [
-        "**1.9.1 → 1.9.2** n'a pas abouti.",
-        "La production n'a pas été touchée : la 1.9.1 reste en ligne.",
-        '',
-        '**Étape en échec**',
-        '❌ Build des images',
-        '',
-        '⚙️ [Voir le run](https://github.com/lpzkjdoi/agorapilot/actions/runs/42)',
-      ].join('\n'),
-    );
+    assert.deepEqual(names(e), ['[En ligne]', '[Demandée]', '[Résultat]', 'Production', 'Étape en échec', 'Liens', '[Par]', '[Durée]', '[Images]']);
+    assert.equal(field(e, 'En ligne'), '1.9.1');
+    assert.equal(field(e, 'Demandée'), '**1.9.2**');
+    assert.equal(field(e, 'Résultat'), 'échec');
+    assert.equal(field(e, 'Production'), 'Pas touchée : la 1.9.1 reste en ligne.');
+    assert.equal(field(e, 'Étape en échec'), '❌ Build des images');
+    assert.equal(field(e, 'Liens'), '⚙️ [Voir le run](https://github.com/lpzkjdoi/agorapilot/actions/runs/42)');
   });
 
-  it('ne dit pas quelle version reste en ligne quand elle est inconnue', () => {
+  it('ne dit pas quelle version est en ligne quand elle est inconnue', () => {
     const e = embed({
       previousVersion: '',
       needs: { check: ok, build: failure, scan: skipped, deploy: skipped, release: skipped },
     });
-    assert.match(e.description, /^\*\*1\.9\.2\*\* n'a pas abouti\.\nLa production n'a pas été touchée\.\n/);
+    assert.equal(field(e, 'En ligne'), 'inchangée');
+    assert.equal(field(e, 'Production'), 'Pas touchée.');
   });
 
   it('signale un échec pendant le déploiement sur le VPS', () => {
     const e = embed({ needs: { check: ok, build: ok, scan: ok, deploy: failure, release: skipped } });
-    assert.match(e.description, /pendant le déploiement sur le VPS : vérifier que https:\/\/agorapilot\.fr répond\./);
-    assert.match(e.description, /❌ Déploiement sur le VPS/);
+    assert.match(field(e, 'Production'), /pendant le déploiement sur le VPS : vérifier que https:\/\/agorapilot\.fr répond\./);
+    assert.equal(field(e, 'Étape en échec'), '❌ Déploiement sur le VPS');
   });
 
   it('signale une annulation', () => {
     const e = embed({ needs: { check: ok, build: { result: 'cancelled' }, scan: skipped, deploy: skipped, release: skipped } });
     assert.equal(e.title, '⏹️ Déploiement de la 1.9.2 annulé');
     assert.equal(e.color, COLORS.cancelled);
+    assert.equal(field(e, 'Résultat'), 'annulé');
   });
 
   it('prévient d’un scan ou d’une Release en échec malgré une version en ligne', () => {
     const e = embed({ needs: { check: ok, build: ok, scan: failure, deploy: ok, release: failure } });
     assert.equal(e.title, '🚀 AgoraPilot 1.9.2 est en ligne');
-    assert.match(e.description, /\*\*À vérifier\*\*\n❌ Scan Trivy\n❌ Publication de la Release\n\n📝/);
+    assert.equal(field(e, 'À vérifier'), '❌ Scan Trivy\n❌ Publication de la Release');
   });
 
   it('signale une version refusée dès la vérification', () => {
     const e = embed({ needs: { check: failure, build: skipped, scan: skipped, deploy: skipped, release: skipped } });
-    assert.match(e.description, /❌ Vérification de la version/);
+    assert.equal(field(e, 'Étape en échec'), '❌ Vérification de la version');
     assert.equal(field(e, 'Images'), undefined);
+  });
+
+  it('reste dans les limites de Discord : 25 cases au plus', () => {
+    const e = embed({ needs: { check: ok, build: ok, scan: failure, deploy: ok, release: failure } });
+    assert.ok(e.fields.length <= 25);
+    assert.ok(e.fields.every((f) => f.name && f.value && f.value.length <= 1024));
   });
 });
