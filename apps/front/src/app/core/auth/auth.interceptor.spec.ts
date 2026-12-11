@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
 describe('authInterceptor', () => {
   let http: HttpClient;
   let httpTesting: HttpTestingController;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigate']>>;
   let notifications: NotificationService;
   const user = signal<CurrentUser | null>(null);
   const forget = vi.fn();
@@ -32,7 +32,7 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     httpTesting = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(NotificationService);
-    navigate = vi.fn().mockResolvedValue(true);
+    navigate = vi.fn<Router['navigate']>().mockResolvedValue(true);
     TestBed.inject(Router).navigate = navigate;
   });
 
