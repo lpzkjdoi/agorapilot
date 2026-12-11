@@ -32,9 +32,9 @@ export const JOB_LABELS = Object.freeze({
   release: 'Publication de la Release',
 });
 
-// Limites de Discord : 256 caractères de titre, 1024 par valeur de champ.
-const FIELD_MAX = 1024;
-const NOTES_MAX = 900;
+// Limites de Discord : 256 caractères de titre, 4096 de description.
+const DESCRIPTION_MAX = 4096;
+const NOTES_MAX_LINES = 12;
 
 /** Compare deux versions `X.Y.Z` ; renvoie <0, 0 ou >0. */
 export function compareVersions(a, b) {
@@ -75,44 +75,31 @@ export function formatDuration(startIso, endIso) {
 }
 
 /**
- * Résumé des notes générées par GitHub : rubriques (`### …`) et titres des PR
- * (`* Titre by @x in https://…/pull/12`), sans auteurs ni « Full Changelog ».
- * Coupé à `max` caractères, avec le nombre de PR non affichées.
+ * Les PR des notes générées par GitHub, une par ligne, précédées de l'emoji de
+ * leur rubrique (`### ✨ Nouveautés` → `✨ Titre`), sans auteurs, numéros ni
+ * « Full Changelog ». Au plus `max` lignes, puis le nombre de PR restantes.
  */
-export function summarizeReleaseNotes(body, max = NOTES_MAX) {
+export function summarizeReleaseNotes(body, max = NOTES_MAX_LINES) {
   if (!body) return null;
-  const lines = [];
-  let count = 0;
+  const items = [];
+  let icon = '•';
   for (const raw of body.split(/\r?\n/)) {
     const line = raw.trim();
     const heading = line.match(/^#{2,3}\s+(.+)$/);
     if (heading) {
-      if (/what'?s changed/i.test(heading[1])) continue;
-      lines.push({ text: `**${heading[1]}**`, pr: false });
+      // L'emoji en tête de rubrique, s'il y en a un.
+      const first = heading[1].split(/\s+/)[0];
+      icon = /\p{Extended_Pictographic}/u.test(first) ? first : '•';
       continue;
     }
-    const item = line.match(/^[*-]\s+(.+?)(?:\s+by\s+@\S+)?(?:\s+in\s+(https:\/\/\S+\/pull\/(\d+)))?$/);
-    if (item && item[2]) {
-      count++;
-      lines.push({ text: `• ${item[1]} ([#${item[3]}](${item[2]}))`, pr: true });
-    }
+    const item = line.match(/^[*-]\s+(.+?)(?:\s+by\s+@\S+)?\s+in\s+https:\/\/\S+\/pull\/\d+$/);
+    if (item) items.push(`${icon} ${item[1]}`);
   }
-  if (count === 0) return null;
-
-  // Une rubrique sans PR à sa suite (coupée ou vide) ne s'affiche pas.
-  const kept = [];
-  let length = 0;
-  let shown = 0;
-  for (const [i, l] of lines.entries()) {
-    if (!l.pr && !(lines[i + 1]?.pr)) continue;
-    if (length + l.text.length + 1 > max) break;
-    kept.push(l.text);
-    length += l.text.length + 1;
-    if (l.pr) shown++;
-  }
-  while (kept.length && !kept.at(-1).startsWith('•')) kept.pop();
-  if (shown < count) kept.push(`… et ${count - shown} autre${count - shown > 1 ? 's' : ''}`);
-  return kept.join('\n');
+  if (items.length === 0) return null;
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  if (rest > 0) shown.push(`… et ${rest} autre${rest > 1 ? 's' : ''} modification${rest > 1 ? 's' : ''}`);
+  return shown.join('\n');
 }
 
 const truncate = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -152,93 +139,90 @@ export function buildDeployMessage(info) {
   const repoUrl = `${server}/${info.repository}`;
   const runUrl = `${repoUrl}/actions/runs/${info.runId}`;
   const tag = `v${info.version}`;
+  const releaseUrl = info.releaseUrl ?? `${repoUrl}/releases/tag/${tag}`;
   const status = overallStatus(info.needs);
   const transition = transitionKind(info.previousVersion, info.version);
   const prev = isVersion(info.previousVersion) ? info.previousVersion : null;
+  const v = info.version;
 
+  // La carte se lit de haut en bas : ce qui s'est passé (titre), le passage
+  // de version, ce que contient la version, puis les liens. Les détails du run
+  // tiennent sur une seule ligne de champs, en bas.
   let title;
   let color;
+  let url = runUrl;
+  const description = [];
+  const links = [];
+
   if (status === 'success') {
+    url = releaseUrl;
     ({ title, color } = {
-      first: { title: `🎉 AgoraPilot ${info.version} est en production`, color: COLORS.success },
-      upgrade: { title: `🚀 AgoraPilot ${info.version} est en production`, color: COLORS.success },
-      redeploy: { title: `🔁 AgoraPilot ${info.version} redéployée en production`, color: COLORS.success },
-      rollback: { title: `⏪ Retour arrière : AgoraPilot ${info.version} en production`, color: COLORS.rollback },
+      first: { title: `🎉 AgoraPilot ${v} est en ligne`, color: COLORS.success },
+      upgrade: { title: `🚀 AgoraPilot ${v} est en ligne`, color: COLORS.success },
+      redeploy: { title: `🔁 AgoraPilot ${v} a été redéployée`, color: COLORS.success },
+      rollback: { title: `⏪ Retour à AgoraPilot ${v}`, color: COLORS.rollback },
     }[transition.kind]);
-  } else if (status === 'cancelled') {
-    title = `⏹️ Déploiement de la ${info.version} annulé`;
-    color = COLORS.cancelled;
-  } else {
-    title = `❌ Échec du déploiement de la ${info.version}`;
-    color = COLORS.failure;
-  }
 
-  // Passage de version, en tête de la carte.
-  // Sans version précédente connue, un échec ne dit rien de la production :
-  // le job `deploy`, qui la relève, n'a peut-être pas tourné.
-  const arrow = prev ? `**${prev} → ${info.version}**` : `**${info.version}**`;
-  const detail = !prev && status !== 'success' ? 'version demandée' : {
-    first: 'première version en production',
-    upgrade: `version ${transition.level}`,
-    redeploy: 'même version, redéployée',
-    rollback: 'retour à une version antérieure',
-  }[transition.kind];
-  const description = [`${arrow} · ${detail}`];
-  if (status !== 'success') {
-    const deploy = info.needs?.deploy?.result;
     description.push(
-      deploy === 'failure'
-        ? `⚠️ Échec pendant le déploiement sur le VPS : vérifier que https://${info.prodHost ?? 'la production'} répond.`
-        : `La production n'a pas été touchée${prev ? ` : la ${prev} reste en ligne` : ''}.`,
+      {
+        first: `**${v}** · première version en production`,
+        upgrade: `**${prev} → ${v}** · version ${transition.level}`,
+        redeploy: `**${v}** · même version, redéployée`,
+        rollback: `**${prev} → ${v}** · retour à une version antérieure`,
+      }[transition.kind],
     );
-  }
 
-  const fields = [];
-
-  // Notes de version : lien vers la Release, comparaison, résumé des PR.
-  if (status === 'success') {
-    const links = [`[Notes de la ${tag}](${info.releaseUrl ?? `${repoUrl}/releases/tag/${tag}`})`];
-    if (prev && transition.kind !== 'redeploy') {
-      links.push(`[Comparer v${prev}…${tag}](${repoUrl}/compare/v${prev}...${tag})`);
-    }
-    fields.push({ name: '📝 Changelog', value: links.join(' · '), inline: false });
     const notes = transition.kind === 'upgrade' || transition.kind === 'first'
       ? summarizeReleaseNotes(info.releaseBody)
       : null;
-    if (notes) fields.push({ name: '📦 Au programme', value: truncate(notes, FIELD_MAX), inline: false });
-  }
+    if (notes) description.push('', notes);
 
-  // État de chaque job, quand l'un d'eux n'est pas allé au bout.
+    links.push(`📝 [Notes de version](${releaseUrl})`);
+    if (prev && transition.kind === 'upgrade') {
+      links.push(`🔀 [Comparer](${repoUrl}/compare/v${prev}...${tag})`);
+    }
+    if (info.prodHost) links.push(`🌐 [Ouvrir AgoraPilot](https://${info.prodHost})`);
+  } else {
+    const cancelled = status === 'cancelled';
+    title = cancelled ? `⏹️ Déploiement de la ${v} annulé` : `❌ Le déploiement de la ${v} a échoué`;
+    color = cancelled ? COLORS.cancelled : COLORS.failure;
+
+    description.push(prev ? `**${prev} → ${v}** n'a pas abouti.` : `**${v}** n'a pas abouti.`);
+    if (info.needs?.deploy?.result === 'failure') {
+      description.push(
+        `⚠️ L'échec a eu lieu pendant le déploiement sur le VPS : vérifier que https://${info.prodHost ?? 'la production'} répond.`,
+      );
+    } else {
+      // Sans version précédente connue, on ne dit pas laquelle reste en ligne :
+      // le job `deploy`, qui la relève, n'a pas tourné.
+      description.push(`La production n'a pas été touchée${prev ? ` : la ${prev} reste en ligne` : ''}.`);
+    }
+  }
+  links.push(`⚙️ [Voir le run](${runUrl})`);
+
+  // Étapes qui ne sont pas allées au bout. En cas de réussite, il peut s'agir
+  // du scan Trivy ou de la Release : la version est en ligne, mais à vérifier.
   const problems = Object.entries(JOB_LABELS)
     .filter(([job]) => ['failure', 'cancelled'].includes(info.needs?.[job]?.result))
     .map(([job, label]) => `${info.needs[job].result === 'failure' ? '❌' : '⏹️'} ${label}`);
   if (problems.length) {
-    fields.push({
-      name: status === 'success' ? '⚠️ À regarder' : '🧭 Étapes en échec',
-      value: problems.join('\n'),
-      inline: false,
-    });
+    description.push('', `**${status === 'success' ? 'À vérifier' : 'Étape en échec'}**`, ...problems);
   }
 
-  fields.push({
-    name: '⚙️ Déclenché par',
-    value: info.event === 'push' ? `tag ${tag} poussé par ${info.actor}` : `relance manuelle par ${info.actor}`,
-    inline: true,
-  });
-  const duration = formatDuration(info.runStartedAt, info.now);
-  if (duration) fields.push({ name: '⏱️ Durée', value: duration, inline: true });
-  if (info.needs?.check?.result === 'success') {
-    fields.push({
-      name: '🐳 Images',
-      value: info.imagesRebuilt ? 'construites et scannées' : 'réutilisées (déjà sur GHCR)',
+  description.push('', links.join('  ·  '));
+
+  const fields = [
+    {
+      name: 'Par',
+      value: `${info.actor} · ${info.event === 'push' ? `tag ${tag}` : 'relance manuelle'}`,
       inline: true,
-    });
+    },
+  ];
+  const duration = formatDuration(info.runStartedAt, info.now);
+  if (duration) fields.push({ name: 'Durée', value: duration, inline: true });
+  if (info.needs?.check?.result === 'success') {
+    fields.push({ name: 'Images', value: info.imagesRebuilt ? 'construites' : 'réutilisées', inline: true });
   }
-
-  const links = [];
-  if (info.prodHost && status === 'success') links.push(`[Ouvrir AgoraPilot](https://${info.prodHost})`);
-  links.push(`[Run GitHub Actions](${runUrl})`);
-  fields.push({ name: '🔗 Liens', value: links.join(' · '), inline: false });
 
   return {
     username: 'AgoraPilot · déploiement',
@@ -246,8 +230,8 @@ export function buildDeployMessage(info) {
     embeds: [
       {
         title: truncate(title, 256),
-        url: runUrl,
-        description: description.join('\n'),
+        url,
+        description: truncate(description.join('\n'), DESCRIPTION_MAX),
         color,
         fields,
         footer: { text: `AgoraPilot · prod${info.sha ? ` · ${info.sha.slice(0, 7)}` : ''}` },
