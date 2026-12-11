@@ -149,6 +149,10 @@ export function buildDeployMessage(info) {
         ? `⚠️ Échec pendant le déploiement sur le VPS : vérifier que https://${info.prodHost ?? 'la production'} répond.`
         : `La production n'a pas été touchée${prev ? ` : la ${prev} reste en ligne` : ''}.`,
     );
+    // Scan bloquant : dire pourquoi la version n'est pas partie.
+    if (info.needs?.scan?.result === 'failure' && deploy === 'skipped') {
+      description.push('🛡️ Vulnérabilités HIGH/CRITICAL corrigeables dans les images : le détail est dans le résumé du run.');
+    }
   }
 
   const fields = [];
