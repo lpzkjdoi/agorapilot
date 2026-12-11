@@ -67,8 +67,8 @@ App → Paramètres → Général (« Paramètres de base ») :
   `https://<PREPROD_HOST>/` ;
 - **« Enregistrer les modifications »**, en bas de page : sans ce clic, rien
   n'est pris en compte ;
-- **URL de la politique de confidentialité** : requise pour passer l'app en
-  mode Live (étape 6).
+- **URL de la politique de confidentialité** et **catégorie** : requises pour
+  passer l'app en mode Live (étape 6).
 
 Le bandeau rouge « Currently ineligible for submission » (icône, politique de
 confidentialité, catégorie manquantes) ne bloque **pas** la connexion en mode
@@ -176,27 +176,43 @@ la permission `pages_manage_posts`.
 
 ## 6. Mode Live (avant la production)
 
-**Politique de confidentialité d'AgoraPilot** : `https://<hôte>/confidentialite.html`
-(fichier statique `apps/front/public/confidentialite.html`, servi sans
-connexion). Elle sert aussi d'URL d'instructions de suppression des données :
-`https://<hôte>/confidentialite.html#suppression`. Constaté le 2026-12-03 sur
-l'app de prod : c'est **la seule condition** que la page « Publier » de la
-console réclamait.
-
 En mode développement, **les posts publiés ne sont visibles que des comptes qui
 ont un rôle dans l'app**. Pour une Page publique, l'app doit passer en **mode
-Live** (bascule en haut de la console). Meta exige pour cela, dans Paramètres
-→ Général : une **icône** 1024 × 1024, l'**URL de la politique de
-confidentialité** et une **catégorie** (c'est ce que liste le bandeau
-« Currently ineligible for submission »).
+Live** (« Publier » dans la console).
 
-Restent **à confirmer dans la console Meta** au moment de la mise en production :
+### Ce qu'a demandé Meta (app de prod, 2026-12-03)
 
-- l'obligation, ou non, de faire examiner l'app (App Review) pour obtenir
-  l'accès avancé à `pages_manage_posts` et `business_management`. Si seules
-  des personnes qui ont un rôle dans l'app connectent la Page, l'accès standard pourrait suffire ;
-- la vérification de l'entreprise (Business Verification), si Meta l'exige
-  pour cet accès.
+L'app « LA BUISSE - prod » est passée en Live le 2026-12-03, **sans App Review
+ni vérification de l'entreprise**. Dans Paramètres → Général, il a suffi de
+renseigner :
+
+- l'**URL de la politique de confidentialité** :
+  `https://agorapilot.fr/confidentialite.html` (fichier statique
+  `apps/front/public/confidentialite.html`, servi sans connexion). C'est la
+  seule condition que la page « Publier » réclamait ;
+- la **catégorie** : « Communauté et collectivités publiques ».
+
+L'**URL des instructions de suppression des données** est restée **vide** :
+Meta refusait `https://agorapilot.fr/confidentialite.html#suppression`, bien
+que la page réponde et que la section existe. Le champ n'étant pas exigé pour
+publier, on l'a laissé. La section « Retirer l'accès et supprimer les
+données » de la politique reste en ligne pour les utilisateurs.
+
+Pas d'**App Review** : `pages_manage_posts`, `pages_read_engagement`,
+`pages_show_list` et `business_management` fonctionnent en accès standard,
+parce que seules des personnes qui ont un rôle dans l'app connectent la Page.
+À revoir si une personne sans rôle devait un jour connecter une Page : Meta
+exigerait alors l'accès avancé, donc l'App Review, et sans doute la
+vérification de l'entreprise.
+
+### Après le passage en Live
+
+- La Page « Ville de La Buisse » a été connectée depuis la page « Canal
+  Facebook » de la prod : jeton de Page permanent, mais **accès aux données
+  jusqu'au 2027-03-03**. Reconnecter la Page avant cette date (le contrôle
+  quotidien du jeton suspend le canal à l'expiration).
+- **Reste à vérifier** : qu'une publication de la prod est bien visible d'un
+  compte Facebook sans rôle dans l'app.
 
 ## Dépannage
 
