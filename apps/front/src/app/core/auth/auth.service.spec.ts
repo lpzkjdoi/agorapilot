@@ -1,10 +1,14 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CurrentUser } from './auth.model';
 import { AuthService } from './auth.service';
 
-const camille: CurrentUser = { username: 'camille', status: 'ACTIVE', permissions: ['publications:read'] };
+const camille: CurrentUser = {
+  username: 'camille',
+  status: 'ACTIVE',
+  permissions: ['publications:read'],
+};
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -12,7 +16,7 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(AuthService);
@@ -69,7 +73,9 @@ describe('AuthService', () => {
 
   it('should not count a provisional password as active', () => {
     service.login({ username: 'camille', password: 'secret' }).subscribe();
-    httpTesting.expectOne('/api/auth/login').flush({ ...camille, status: 'PENDING_PASSWORD', permissions: [] });
+    httpTesting
+      .expectOne('/api/auth/login')
+      .flush({ ...camille, status: 'PENDING_PASSWORD', permissions: [] });
 
     expect(service.active()).toBe(false);
   });
@@ -90,8 +96,9 @@ describe('AuthService', () => {
 
   it('should PUT the passwords, then read the account again', () => {
     let received: CurrentUser | undefined;
-    service.changePassword({ currentPassword: 'old', newPassword: 'a brand new one' })
-           .subscribe((user) => (received = user));
+    service
+      .changePassword({ currentPassword: 'old', newPassword: 'a brand new one' })
+      .subscribe((user) => (received = user));
 
     const put = httpTesting.expectOne('/api/me/password');
     expect(put.request.method).toBe('PUT');

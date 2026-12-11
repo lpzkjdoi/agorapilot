@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -49,7 +49,12 @@ describe('CampaignsPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CampaignsPageComponent],
-      providers: [provideSignedInAs(), provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideSignedInAs(),
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -59,17 +64,19 @@ describe('CampaignsPageComponent', () => {
   /** Répond aux chargements de diffusions en attente — chaque sélection en déclenche un. */
   function flushPlanning(occurrences: Occurrence[] = []): void {
     fixture.detectChanges();
-    httpTesting.match((request) => request.url.endsWith('/occurrences'))
-               .filter((request) => !request.cancelled)
-               .forEach((request) => request.flush(occurrences));
+    httpTesting
+      .match((request) => request.url.endsWith('/occurrences'))
+      .filter((request) => !request.cancelled)
+      .forEach((request) => request.flush(occurrences));
     fixture.detectChanges();
   }
 
   afterEach(() => {
     // Un changement de sélection annule la requête précédente (`switchMap`).
-    httpTesting.match((request) => request.url.endsWith('/occurrences'))
-               .filter((request) => !request.cancelled)
-               .forEach((request) => request.flush([]));
+    httpTesting
+      .match((request) => request.url.endsWith('/occurrences'))
+      .filter((request) => !request.cancelled)
+      .forEach((request) => request.flush([]));
     httpTesting.verify();
   });
 
@@ -91,8 +98,9 @@ describe('CampaignsPageComponent', () => {
   it('should select the first campaign so the detail is never empty on arrival', () => {
     render([campaign({ id: 3, name: 'Budget participatif' }), campaign({ id: 4 })]);
 
-    expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim())
-      .toBe('Budget participatif');
+    expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe(
+      'Budget participatif',
+    );
   });
 
   it('should show the campaign clicked in the list', () => {
@@ -101,8 +109,9 @@ describe('CampaignsPageComponent', () => {
     compiled.querySelectorAll<HTMLButtonElement>('.campaign-list-item')[1].click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim())
-      .toBe('Budget participatif');
+    expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe(
+      'Budget participatif',
+    );
   });
 
   it('should hide the detail when there is no campaign at all', () => {
@@ -117,8 +126,9 @@ describe('CampaignsPageComponent', () => {
     httpTesting.expectOne('/api/campaigns').flush('boom', { status: 500, statusText: 'Error' });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.campaigns-error')?.textContent)
-      .toContain('n’ont pas pu être chargées');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.campaigns-error')?.textContent,
+    ).toContain('n’ont pas pu être chargées');
   });
 
   describe('création', () => {
@@ -164,14 +174,16 @@ describe('CampaignsPageComponent', () => {
       render();
       openCreateModal();
       submitForm();
-      httpTesting.expectOne('/api/campaigns')
-                 .flush(campaign({ id: 9, name: 'Fête de la musique' }));
+      httpTesting
+        .expectOne('/api/campaigns')
+        .flush(campaign({ id: 9, name: 'Fête de la musique' }));
       fixture.detectChanges();
 
       expect(compiled.querySelectorAll('.campaign-list-item').length).toBe(2);
       expect(compiled.querySelector('app-campaign-form-modal')).toBeNull();
-      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim())
-        .toBe('Fête de la musique');
+      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe(
+        'Fête de la musique',
+      );
       expect(success).toHaveBeenCalledWith('Campagne créée.');
     });
 
@@ -180,8 +192,9 @@ describe('CampaignsPageComponent', () => {
       render();
       openCreateModal();
       submitForm();
-      httpTesting.expectOne('/api/campaigns')
-                 .flush('boom', { status: 400, statusText: 'Bad Request' });
+      httpTesting
+        .expectOne('/api/campaigns')
+        .flush('boom', { status: 400, statusText: 'Bad Request' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-campaign-form-modal')).not.toBeNull();
@@ -197,8 +210,9 @@ describe('CampaignsPageComponent', () => {
   });
   describe('gestion', () => {
     function clickAction(label: string): void {
-      const button = Array.from(compiled.querySelectorAll<HTMLButtonElement>('.campaign-action'))
-                          .find((candidate) => candidate.textContent?.trim() === label);
+      const button = Array.from(
+        compiled.querySelectorAll<HTMLButtonElement>('.campaign-action'),
+      ).find((candidate) => candidate.textContent?.trim() === label);
       button!.click();
       fixture.detectChanges();
     }
@@ -216,7 +230,9 @@ describe('CampaignsPageComponent', () => {
 
       const modal = compiled.querySelector('app-campaign-form-modal')!;
       expect(modal.querySelector('h2')?.textContent).toContain('Modifier la campagne');
-      expect((modal.querySelector('#campaign-name') as HTMLInputElement).value).toBe('Marché de Noël');
+      expect((modal.querySelector('#campaign-name') as HTMLInputElement).value).toBe(
+        'Marché de Noël',
+      );
     });
 
     /** Un jour inchangé garde son heure : celle d'une clôture, par exemple. */
@@ -248,7 +264,9 @@ describe('CampaignsPageComponent', () => {
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-campaign-form-modal')).toBeNull();
-      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe('Marché de Noël 2026');
+      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe(
+        'Marché de Noël 2026',
+      );
       expect(success).toHaveBeenCalledWith('Campagne modifiée.');
     });
 
@@ -259,7 +277,9 @@ describe('CampaignsPageComponent', () => {
       compiled.querySelector('app-campaign-form-modal form')!.dispatchEvent(new Event('submit'));
       fixture.detectChanges();
 
-      httpTesting.expectOne('/api/campaigns/1').flush('boom', { status: 400, statusText: 'Bad Request' });
+      httpTesting
+        .expectOne('/api/campaigns/1')
+        .flush('boom', { status: 400, statusText: 'Bad Request' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-campaign-form-modal')).not.toBeNull();
@@ -268,12 +288,24 @@ describe('CampaignsPageComponent', () => {
 
     it('should close a running campaign once confirmed and show its new status', () => {
       const success = vi.spyOn(notifications, 'success');
-      const samedi = { id: 8, content: 'Samedi', status: 'VERIFIED', medias: [], campaign: { id: 1, name: 'Marché de Noël' } } satisfies Publication;
+      const samedi = {
+        id: 8,
+        content: 'Samedi',
+        status: 'VERIFIED',
+        medias: [],
+        campaign: { id: 1, name: 'Marché de Noël' },
+      } satisfies Publication;
       render([campaign({ status: 'ACTIVE', publications: [samedi] })]);
-      flushPlanning([{
-        id: 1, scheduledAt: '2026-12-05T18:30:00', pinned: true, status: 'SCHEDULED', publication: samedi,
-        deliveries: [{ id: 10, channel: 'FACEBOOK', status: 'PENDING' }],
-      } satisfies Occurrence]);
+      flushPlanning([
+        {
+          id: 1,
+          scheduledAt: '2026-12-05T18:30:00',
+          pinned: true,
+          status: 'SCHEDULED',
+          publication: samedi,
+          deliveries: [{ id: 10, channel: 'FACEBOOK', status: 'PENDING' }],
+        } satisfies Occurrence,
+      ]);
       clickAction('Clôturer');
       clickAction('Confirmer la clôture');
 
@@ -282,27 +314,48 @@ describe('CampaignsPageComponent', () => {
       request.flush(campaign({ status: 'COMPLETED', publications: [samedi] }));
       fixture.detectChanges();
 
-      expect(compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim()).toBe('Terminée');
+      expect(
+        compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim(),
+      ).toBe('Terminée');
       expect(success).toHaveBeenCalledWith('Campagne clôturée : 1 diffusion déprogrammée.');
       httpTesting.expectOne('/api/campaigns/1/occurrences').flush([]);
     });
 
     it('should cancel a campaign once confirmed, announce the unscheduled diffusions and reload them', () => {
       const success = vi.spyOn(notifications, 'success');
-      const samedi = { id: 8, content: 'Samedi', status: 'VERIFIED', medias: [], campaign: { id: 1, name: 'Marché de Noël' } } satisfies Publication;
+      const samedi = {
+        id: 8,
+        content: 'Samedi',
+        status: 'VERIFIED',
+        medias: [],
+        campaign: { id: 1, name: 'Marché de Noël' },
+      } satisfies Publication;
       render([campaign({ publications: [samedi] })]);
-      flushPlanning(['2026-12-05T18:30:00', '2026-12-12T18:30:00'].map((scheduledAt, index) => ({
-        id: index + 1, scheduledAt, pinned: true, status: 'SCHEDULED', publication: samedi,
-        deliveries: [{ id: index + 10, channel: 'FACEBOOK', status: 'PENDING' }],
-      } satisfies Occurrence)));
+      flushPlanning(
+        ['2026-12-05T18:30:00', '2026-12-12T18:30:00'].map(
+          (scheduledAt, index) =>
+            ({
+              id: index + 1,
+              scheduledAt,
+              pinned: true,
+              status: 'SCHEDULED',
+              publication: samedi,
+              deliveries: [{ id: index + 10, channel: 'FACEBOOK', status: 'PENDING' }],
+            }) satisfies Occurrence,
+        ),
+      );
 
       clickAction('Annuler la campagne');
       clickAction('Confirmer l’annulation');
 
-      httpTesting.expectOne('/api/campaigns/1/cancellation').flush(campaign({ status: 'CANCELED', publications: [samedi] }));
+      httpTesting
+        .expectOne('/api/campaigns/1/cancellation')
+        .flush(campaign({ status: 'CANCELED', publications: [samedi] }));
       fixture.detectChanges();
 
-      expect(compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim()).toBe('Annulée');
+      expect(
+        compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim(),
+      ).toBe('Annulée');
       expect(success).toHaveBeenCalledWith('Campagne annulée : 2 diffusions déprogrammées.');
       httpTesting.expectOne('/api/campaigns/1/occurrences').flush([]);
     });
@@ -314,7 +367,9 @@ describe('CampaignsPageComponent', () => {
       clickAction('Annuler la campagne');
       clickAction('Confirmer l’annulation');
 
-      httpTesting.expectOne('/api/campaigns/1/cancellation').flush(campaign({ status: 'CANCELED' }));
+      httpTesting
+        .expectOne('/api/campaigns/1/cancellation')
+        .flush(campaign({ status: 'CANCELED' }));
       fixture.detectChanges();
 
       expect(success).toHaveBeenCalledWith('Campagne annulée.');
@@ -332,7 +387,9 @@ describe('CampaignsPageComponent', () => {
       fixture.detectChanges();
 
       expect(compiled.querySelectorAll('.campaign-list-item').length).toBe(1);
-      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe('Budget participatif');
+      expect(compiled.querySelector('app-campaign-detail h2')?.textContent?.trim()).toBe(
+        'Budget participatif',
+      );
       expect(success).toHaveBeenCalledWith('Campagne supprimée.');
     });
 
@@ -342,26 +399,37 @@ describe('CampaignsPageComponent', () => {
       clickAction('Annuler la campagne');
       clickAction('Confirmer l’annulation');
 
-      httpTesting.expectOne('/api/campaigns/1/cancellation').flush(
-        { message: 'La campagne 1 a une diffusion en cours ou imminente.' },
-        { status: 409, statusText: 'Conflict' },
-      );
+      httpTesting
+        .expectOne('/api/campaigns/1/cancellation')
+        .flush(
+          { message: 'La campagne 1 a une diffusion en cours ou imminente.' },
+          { status: 409, statusText: 'Conflict' },
+        );
       fixture.detectChanges();
 
-      expect(compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim()).toBe('Programmée');
-      expect(error).toHaveBeenCalledWith('La campagne n’a pas pu être annulée. La campagne 1 a une diffusion en cours ou imminente.');
+      expect(
+        compiled.querySelector('app-campaign-detail .campaign-badge')?.textContent?.trim(),
+      ).toBe('Programmée');
+      expect(error).toHaveBeenCalledWith(
+        'La campagne n’a pas pu être annulée. La campagne 1 a une diffusion en cours ou imminente.',
+      );
     });
   });
   describe('publications de la campagne', () => {
-    function publication(id: number, content: string, campaignRef: Publication['campaign'] = null): Publication {
+    function publication(
+      id: number,
+      content: string,
+      campaignRef: Publication['campaign'] = null,
+    ): Publication {
       return { id, content, status: 'VERIFIED', medias: [], campaign: campaignRef };
     }
 
     const samedi = publication(8, 'Rendez-vous samedi', { id: 1, name: 'Marché de Noël' });
 
     function clickButton(label: string): void {
-      const button = Array.from(compiled.querySelectorAll<HTMLButtonElement>('button'))
-                          .find((candidate) => candidate.textContent?.replace(/\s+/g, ' ').trim().startsWith(label));
+      const button = Array.from(compiled.querySelectorAll<HTMLButtonElement>('button')).find(
+        (candidate) => candidate.textContent?.replace(/\s+/g, ' ').trim().startsWith(label),
+      );
       button!.click();
       fixture.detectChanges();
     }
@@ -371,18 +439,21 @@ describe('CampaignsPageComponent', () => {
       fixture.detectChanges();
 
       const request = httpTesting.expectOne('/api/campaigns/1/occurrences');
-      request.flush([{
-        id: 5,
-        scheduledAt: '2026-12-05T18:30:00',
-        pinned: false,
-        status: 'SCHEDULED',
-        publication: samedi,
-        deliveries: [{ id: 50, channel: 'FACEBOOK', status: 'PENDING' }],
-      } satisfies Occurrence]);
+      request.flush([
+        {
+          id: 5,
+          scheduledAt: '2026-12-05T18:30:00',
+          pinned: false,
+          status: 'SCHEDULED',
+          publication: samedi,
+          deliveries: [{ id: 50, channel: 'FACEBOOK', status: 'PENDING' }],
+        } satisfies Occurrence,
+      ]);
       fixture.detectChanges();
 
-      expect(compiled.querySelector('.campaign-detail-publication-planning')?.textContent)
-        .toContain('Prochaine diffusion le sam. 5 déc. à 18:30');
+      expect(
+        compiled.querySelector('.campaign-detail-publication-planning')?.textContent,
+      ).toContain('Prochaine diffusion le sam. 5 déc. à 18:30');
     });
 
     it('should reload the diffusions when another campaign is selected', () => {
@@ -399,7 +470,9 @@ describe('CampaignsPageComponent', () => {
       render();
       fixture.detectChanges();
 
-      httpTesting.expectOne('/api/campaigns/1/occurrences').flush('boom', { status: 500, statusText: 'Error' });
+      httpTesting
+        .expectOne('/api/campaigns/1/occurrences')
+        .flush('boom', { status: 500, statusText: 'Error' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('.campaign-detail-warning')).not.toBeNull();
@@ -408,28 +481,40 @@ describe('CampaignsPageComponent', () => {
     it('should add the checked publications, moving one from another campaign', () => {
       const success = vi.spyOn(notifications, 'success');
       const ailleurs = publication(9, 'Concert', { id: 2, name: 'Budget participatif' });
-      render([campaign(), campaign({ id: 2, name: 'Budget participatif', publications: [ailleurs] })]);
+      render([
+        campaign(),
+        campaign({ id: 2, name: 'Budget participatif', publications: [ailleurs] }),
+      ]);
       flushPlanning();
 
       clickButton('Ajouter des publications');
-      httpTesting.expectOne('/api/publications').flush([ailleurs, publication(10, 'Sans campagne')]);
+      httpTesting
+        .expectOne('/api/publications')
+        .flush([ailleurs, publication(10, 'Sans campagne')]);
       fixture.detectChanges();
 
-      compiled.querySelectorAll<HTMLInputElement>('app-add-publications-modal input[type="checkbox"]')
-              .forEach((box) => box.click());
+      compiled
+        .querySelectorAll<HTMLInputElement>('app-add-publications-modal input[type="checkbox"]')
+        .forEach((box) => box.click());
       fixture.detectChanges();
       clickButton('Ajouter (2)');
 
       const requests = httpTesting.match((request) => request.url.endsWith('/campaign'));
-      expect(requests.map((request) => [request.request.url, request.request.body]))
-        .toEqual([['/api/publications/9/campaign', { campaignId: 1 }], ['/api/publications/10/campaign', { campaignId: 1 }]]);
+      expect(requests.map((request) => [request.request.url, request.request.body])).toEqual([
+        ['/api/publications/9/campaign', { campaignId: 1 }],
+        ['/api/publications/10/campaign', { campaignId: 1 }],
+      ]);
       requests[0].flush({ ...ailleurs, campaign: { id: 1, name: 'Marché de Noël' } });
       requests[1].flush(publication(10, 'Sans campagne', { id: 1, name: 'Marché de Noël' }));
       flushPlanning();
 
       expect(compiled.querySelector('app-add-publications-modal')).toBeNull();
-      expect(compiled.querySelectorAll('app-campaign-detail .campaign-detail-publication').length).toBe(2);
-      expect(compiled.querySelectorAll('.campaign-list-item')[1].textContent).toContain('0 publication');
+      expect(
+        compiled.querySelectorAll('app-campaign-detail .campaign-detail-publication').length,
+      ).toBe(2);
+      expect(compiled.querySelectorAll('.campaign-list-item')[1].textContent).toContain(
+        '0 publication',
+      );
       expect(success).toHaveBeenCalledWith('2 publications ajoutées à la campagne.');
     });
 
@@ -457,8 +542,12 @@ describe('CampaignsPageComponent', () => {
       clickButton('Programmer');
       expect(compiled.querySelector('app-schedule-occurrence-modal')).not.toBeNull();
 
-      fixture.debugElement.query((el) => el.name === 'app-schedule-occurrence-modal')
-             .componentInstance.submitted.emit({ slots: [{ date: '2026-12-05', time: '18:30' }], channels: ['FACEBOOK'] });
+      fixture.debugElement
+        .query((el) => el.name === 'app-schedule-occurrence-modal')
+        .componentInstance.submitted.emit({
+          slots: [{ date: '2026-12-05', time: '18:30' }],
+          channels: ['FACEBOOK'],
+        });
       fixture.detectChanges();
 
       const request = httpTesting.expectOne('/api/occurrences/batch');
@@ -467,10 +556,16 @@ describe('CampaignsPageComponent', () => {
         channels: ['FACEBOOK'],
         slots: [{ scheduledAt: '2026-12-05T18:30:00' }],
       });
-      request.flush([{
-        id: 5, scheduledAt: '2026-12-05T18:30:00', pinned: true, status: 'SCHEDULED', publication: samedi,
-        deliveries: [{ id: 50, channel: 'FACEBOOK', status: 'PENDING' }],
-      } satisfies Occurrence]);
+      request.flush([
+        {
+          id: 5,
+          scheduledAt: '2026-12-05T18:30:00',
+          pinned: true,
+          status: 'SCHEDULED',
+          publication: samedi,
+          deliveries: [{ id: 50, channel: 'FACEBOOK', status: 'PENDING' }],
+        } satisfies Occurrence,
+      ]);
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-schedule-occurrence-modal')).toBeNull();

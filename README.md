@@ -22,8 +22,8 @@ AgoraPilot est un outil de planification et de publication automatisée de conte
 - springdoc-openapi (Swagger UI)
 
 ### Frontend — `apps/front`
-- Angular 20 (composants standalone, signals)
-- TypeScript 5.8 (mode strict)
+- Angular 22 (composants standalone, signals, détection de changements OnPush par défaut)
+- TypeScript 6.0 (mode strict)
 - Tailwind CSS 4
 - RxJS
 - Vitest (jsdom) pour les tests

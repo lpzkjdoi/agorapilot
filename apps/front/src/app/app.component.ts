@@ -1,10 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import {
-  ChannelSuspensionBannerComponent,
-} from "./core/channel-suspensions/components/channel-suspension-banner/channel-suspension-banner.component";
-import { AuthService } from "./core/auth/auth.service";
-import { NavbarComponent } from "./core/layout/navbar/navbar.component";
+import { ChannelSuspensionBannerComponent } from './core/channel-suspensions/components/channel-suspension-banner/channel-suspension-banner.component';
+import { AuthService } from './core/auth/auth.service';
+import { NavbarComponent } from './core/layout/navbar/navbar.component';
 
 @Component({
   selector: 'app-root',

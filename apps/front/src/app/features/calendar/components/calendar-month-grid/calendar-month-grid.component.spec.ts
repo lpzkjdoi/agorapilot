@@ -2,17 +2,31 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Occurrence } from '../../../occurrences/occurrence.model';
 import { monthGrid, OCCURRENCE_DRAG_TYPE } from '../../calendar.utils';
-import { CalendarMonthGridComponent, CalendarPeriod, OccurrenceMove } from './calendar-month-grid.component';
+import {
+  CalendarMonthGridComponent,
+  CalendarPeriod,
+  OccurrenceMove,
+} from './calendar-month-grid.component';
 
 const NOW = new Date(2026, 9, 10, 12, 0);
 
-function occurrence(id: number, scheduledAt: string, overrides: Partial<Occurrence> = {}): Occurrence {
+function occurrence(
+  id: number,
+  scheduledAt: string,
+  overrides: Partial<Occurrence> = {},
+): Occurrence {
   return {
     id,
     scheduledAt,
     pinned: false,
     status: 'SCHEDULED',
-    publication: { id, content: `Publication ${ id }`, status: 'VERIFIED', medias: [], campaign: null },
+    publication: {
+      id,
+      content: `Publication ${id}`,
+      status: 'VERIFIED',
+      medias: [],
+      campaign: null,
+    },
     deliveries: [{ id: id * 10, channel: 'FACEBOOK', status: 'PENDING' }],
     ...overrides,
   };
@@ -69,7 +83,9 @@ describe('CalendarMonthGridComponent', () => {
 
   /** La case du `day` d'octobre 2026. */
   function cell(day: number): HTMLElement {
-    const index = host.days.findIndex((candidate) => candidate.inMonth && candidate.dayOfMonth === day);
+    const index = host.days.findIndex(
+      (candidate) => candidate.inMonth && candidate.dayOfMonth === day,
+    );
     return element.querySelectorAll<HTMLElement>('.month-cell')[index];
   }
 
@@ -83,7 +99,9 @@ describe('CalendarMonthGridComponent', () => {
   it('should head the columns from Monday to Sunday', () => {
     fixture.detectChanges();
 
-    const weekdays = Array.from(element.querySelectorAll('.month-weekday')).map((weekday) => weekday.textContent);
+    const weekdays = Array.from(element.querySelectorAll('.month-weekday')).map(
+      (weekday) => weekday.textContent,
+    );
     expect(weekdays).toEqual(['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']);
   });
 
@@ -110,7 +128,9 @@ describe('CalendarMonthGridComponent', () => {
     expect(cell(20).classList.contains('month-cell-off-period')).toBe(false);
     expect(cell(21).classList.contains('month-cell-off-period')).toBe(true);
     // Les jours hors du mois gardent leur seul grisé.
-    expect(element.querySelector('.month-cell')!.classList.contains('month-cell-off-period')).toBe(false);
+    expect(element.querySelector('.month-cell')!.classList.contains('month-cell-off-period')).toBe(
+      false,
+    );
   });
 
   it('should leave an open-ended period unbounded', () => {
@@ -127,20 +147,29 @@ describe('CalendarMonthGridComponent', () => {
   });
 
   it('should show at most three chips, then a count of the others', () => {
-    host.byDay = new Map([['2026-10-12', [1, 2, 3, 4, 5].map((id) => occurrence(id, '2026-10-12T16:00:00'))]]);
+    host.byDay = new Map([
+      ['2026-10-12', [1, 2, 3, 4, 5].map((id) => occurrence(id, '2026-10-12T16:00:00'))],
+    ]);
     fixture.detectChanges();
 
     expect(cell(12).querySelectorAll('app-calendar-occurrence-chip')).toHaveLength(3);
     expect(cell(12).querySelector('.month-more')?.textContent).toContain('+2 autres');
     // Le mot « autres » est isolé pour que les cases étroites du téléphone n'affichent que « +2 ».
-    expect(cell(12).querySelector('.month-more .month-more-label')?.textContent?.trim()).toBe('autres');
+    expect(cell(12).querySelector('.month-more .month-more-label')?.textContent?.trim()).toBe(
+      'autres',
+    );
   });
 
   it('should only let modifiable occurrences be dragged', () => {
-    host.byDay = new Map([['2026-10-12', [
-      occurrence(1, '2026-10-12T16:00:00'),
-      occurrence(2, '2026-10-12T18:00:00', { status: 'PUBLISHED' }),
-    ]]]);
+    host.byDay = new Map([
+      [
+        '2026-10-12',
+        [
+          occurrence(1, '2026-10-12T16:00:00'),
+          occurrence(2, '2026-10-12T18:00:00', { status: 'PUBLISHED' }),
+        ],
+      ],
+    ]);
     fixture.detectChanges();
 
     const chips = cell(12).querySelectorAll('app-calendar-occurrence-chip');
@@ -153,7 +182,9 @@ describe('CalendarMonthGridComponent', () => {
     host.byDay = new Map([['2026-10-12', [occurrence(1, '2026-10-12T16:00:00')]]]);
     fixture.detectChanges();
 
-    expect(cell(12).querySelector('app-calendar-occurrence-chip')?.getAttribute('draggable')).toBeNull();
+    expect(
+      cell(12).querySelector('app-calendar-occurrence-chip')?.getAttribute('draggable'),
+    ).toBeNull();
   });
 
   it('should select a day of the month when clicked', () => {

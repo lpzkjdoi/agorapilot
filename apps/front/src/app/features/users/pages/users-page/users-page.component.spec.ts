@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeFr from '@angular/common/locales/fr';
 import { signal } from '@angular/core';
@@ -14,32 +14,76 @@ import { UsersPageComponent } from './users-page.component';
 registerLocaleData(localeFr, 'fr-FR');
 
 const admin: Account = {
-  id: 1, username: 'admin', status: 'ACTIVE', permissions: ALL_PERMISSIONS,
-  lockedUntil: null, lastLoginAt: '2026-10-24T09:00:00', createdAt: null,
+  id: 1,
+  username: 'admin',
+  status: 'ACTIVE',
+  permissions: ALL_PERMISSIONS,
+  lockedUntil: null,
+  lastLoginAt: '2026-10-24T09:00:00',
+  createdAt: null,
 };
 const camille: Account = {
-  id: 2, username: 'camille', status: 'ACTIVE', permissions: ['publications:read', 'campaigns:read', 'medias:read'],
-  lockedUntil: '2026-10-24T10:15:00', lastLoginAt: null, createdAt: null,
+  id: 2,
+  username: 'camille',
+  status: 'ACTIVE',
+  permissions: ['publications:read', 'campaigns:read', 'medias:read'],
+  lockedUntil: '2026-10-24T10:15:00',
+  lastLoginAt: null,
+  createdAt: null,
 };
 const bruno: Account = {
-  id: 3, username: 'bruno', status: 'DISABLED', permissions: ['medias:read'],
-  lockedUntil: null, lastLoginAt: null, createdAt: null,
+  id: 3,
+  username: 'bruno',
+  status: 'DISABLED',
+  permissions: ['medias:read'],
+  lockedUntil: null,
+  lastLoginAt: null,
+  createdAt: null,
 };
 const events: SecurityEvent[] = [
-  { id: 3, occurredAt: '2026-10-24T09:10:00', type: 'CHANNEL_SUSPENDED', actor: null, target: null, details: 'FACEBOOK : code 368' },
-  { id: 2, occurredAt: '2026-10-24T09:05:00', type: 'LOGIN_FAILED', actor: null, target: 'inconnu', details: 'Pseudo inconnu' },
-  { id: 1, occurredAt: '2026-10-24T09:00:00', type: 'LOGIN_SUCCEEDED', actor: 'admin', target: null, details: null },
+  {
+    id: 3,
+    occurredAt: '2026-10-24T09:10:00',
+    type: 'CHANNEL_SUSPENDED',
+    actor: null,
+    target: null,
+    details: 'FACEBOOK : code 368',
+  },
+  {
+    id: 2,
+    occurredAt: '2026-10-24T09:05:00',
+    type: 'LOGIN_FAILED',
+    actor: null,
+    target: 'inconnu',
+    details: 'Pseudo inconnu',
+  },
+  {
+    id: 1,
+    occurredAt: '2026-10-24T09:00:00',
+    type: 'LOGIN_SUCCEEDED',
+    actor: 'admin',
+    target: null,
+    details: null,
+  },
 ];
 
 describe('UsersPageComponent', () => {
   let httpTesting: HttpTestingController;
   let notifications: NotificationService;
-  const me = signal<CurrentUser | null>({ username: 'admin', status: 'ACTIVE', permissions: ALL_PERMISSIONS });
+  const me = signal<CurrentUser | null>({
+    username: 'admin',
+    status: 'ACTIVE',
+    permissions: ALL_PERMISSIONS,
+  });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [UsersPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user: me } }],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { user: me } },
+      ],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -57,13 +101,15 @@ describe('UsersPageComponent', () => {
   }
 
   function row(compiled: HTMLElement, username: string): HTMLElement {
-    return Array.from(compiled.querySelectorAll<HTMLElement>('tbody tr'))
-                .find((tr) => tr.querySelector('.users-name')?.textContent?.includes(username))!;
+    return Array.from(compiled.querySelectorAll<HTMLElement>('tbody tr')).find((tr) =>
+      tr.querySelector('.users-name')?.textContent?.includes(username),
+    )!;
   }
 
   function button(scope: HTMLElement, label: string): HTMLButtonElement {
-    return Array.from(scope.querySelectorAll<HTMLButtonElement>('button'))
-                .find((b) => b.textContent?.trim() === label)!;
+    return Array.from(scope.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent?.trim() === label,
+    )!;
   }
 
   function flushEvents(): void {
@@ -83,8 +129,9 @@ describe('UsersPageComponent', () => {
   it('should label each cell with its column, for the card layout of phones', () => {
     const { compiled } = render();
 
-    const labels = Array.from(compiled.querySelectorAll('tbody tr')[0].querySelectorAll('td[data-label]'))
-                        .map((cell) => cell.getAttribute('data-label'));
+    const labels = Array.from(
+      compiled.querySelectorAll('tbody tr')[0].querySelectorAll('td[data-label]'),
+    ).map((cell) => cell.getAttribute('data-label'));
     expect(labels).toEqual(['Statut', 'Droits', 'Dernière connexion']);
   });
 
@@ -129,8 +176,10 @@ describe('UsersPageComponent', () => {
 
     const req = httpTesting.expectOne('/api/users');
     expect(req.request.body).toEqual({ username: 'zoe', permissions: [] });
-    req.flush({ account: { ...bruno, id: 4, username: 'zoe', status: 'PENDING_PASSWORD', permissions: [] },
-                temporaryPassword: 'abcd-efgh-jkmn-pqrs' });
+    req.flush({
+      account: { ...bruno, id: 4, username: 'zoe', status: 'PENDING_PASSWORD', permissions: [] },
+      temporaryPassword: 'abcd-efgh-jkmn-pqrs',
+    });
     flushEvents();
     fixture.detectChanges();
 
@@ -148,11 +197,17 @@ describe('UsersPageComponent', () => {
     input.value = 'camille';
     input.dispatchEvent(new Event('input'));
     compiled.querySelector('app-account-modal form')!.dispatchEvent(new Event('submit'));
-    httpTesting.expectOne('/api/users').flush({ message: 'Le pseudo « camille » est déjà pris.' },
-                                              { status: 409, statusText: 'Conflict' });
+    httpTesting
+      .expectOne('/api/users')
+      .flush(
+        { message: 'Le pseudo « camille » est déjà pris.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
 
-    expect(compiled.querySelector('app-account-modal [role="alert"]')?.textContent).toContain('déjà pris');
+    expect(compiled.querySelector('app-account-modal [role="alert"]')?.textContent).toContain(
+      'déjà pris',
+    );
   });
 
   it('should save the permissions of an account', () => {
@@ -165,7 +220,9 @@ describe('UsersPageComponent', () => {
     compiled.querySelector('app-account-modal form')!.dispatchEvent(new Event('submit'));
 
     const req = httpTesting.expectOne('/api/users/2/permissions');
-    expect(req.request.body).toEqual({ permissions: ['publications:read', 'campaigns:read', 'medias:read', 'medias:write'] });
+    expect(req.request.body).toEqual({
+      permissions: ['publications:read', 'campaigns:read', 'medias:read', 'medias:write'],
+    });
     req.flush({ ...camille, permissions: req.request.body.permissions });
     flushEvents();
     fixture.detectChanges();
@@ -181,7 +238,9 @@ describe('UsersPageComponent', () => {
 
     button(row(compiled, 'camille'), 'Désactiver').click();
     fixture.detectChanges();
-    expect(row(compiled, 'camille').querySelector('.users-confirm')?.textContent).toContain('couper ses sessions');
+    expect(row(compiled, 'camille').querySelector('.users-confirm')?.textContent).toContain(
+      'couper ses sessions',
+    );
     httpTesting.expectNone('/api/users/2/disable');
 
     button(row(compiled, 'camille'), 'Confirmer').click();
@@ -198,8 +257,12 @@ describe('UsersPageComponent', () => {
     button(row(compiled, 'bruno'), 'Réactiver').click();
     fixture.detectChanges();
     button(row(compiled, 'bruno'), 'Confirmer').click();
-    httpTesting.expectOne('/api/users/3/password-reset')
-               .flush({ account: { ...bruno, status: 'PENDING_PASSWORD' }, temporaryPassword: 'wxyz-2345-6789-abcd' });
+    httpTesting
+      .expectOne('/api/users/3/password-reset')
+      .flush({
+        account: { ...bruno, status: 'PENDING_PASSWORD' },
+        temporaryPassword: 'wxyz-2345-6789-abcd',
+      });
     flushEvents();
     fixture.detectChanges();
 
@@ -213,10 +276,15 @@ describe('UsersPageComponent', () => {
     button(row(compiled, 'camille'), 'Désactiver').click();
     fixture.detectChanges();
     button(row(compiled, 'camille'), 'Confirmer').click();
-    httpTesting.expectOne('/api/users/2/disable').flush({ message: 'Refusé.' }, { status: 403, statusText: 'Forbidden' });
+    httpTesting
+      .expectOne('/api/users/2/disable')
+      .flush({ message: 'Refusé.' }, { status: 403, statusText: 'Forbidden' });
 
     expect(notifications.notifications()).toEqual([
-      expect.objectContaining({ level: 'error', message: 'Le compte n’a pas pu être désactivé. Refusé.' }),
+      expect.objectContaining({
+        level: 'error',
+        message: 'Le compte n’a pas pu être désactivé. Refusé.',
+      }),
     ]);
   });
 });

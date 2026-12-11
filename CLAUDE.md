@@ -43,7 +43,7 @@ cd apps/back && mvn -B verify
 C'est ce que vérifie la CI **Back CI** (`.github/workflows/ci.yml`) : les tests
 back doivent passer avant tout push.
 
-### Frontend (`apps/front`) — Angular 20, Vitest — obligatoire
+### Frontend (`apps/front`) — Angular 22, Vitest — obligatoire
 
 Chaque composant du front doit avoir un fichier de test unitaire `*.spec.ts` à
 côté de lui. **Dès qu'un composant est créé ou modifié, son `*.spec.ts` doit être
@@ -97,7 +97,7 @@ fidèlement le design attendu.
 
 - **Backend** `apps/back` : Java 21, Spring Boot 4, Spring Data JPA, Spring Security,
   PostgreSQL (H2 en test), Lombok, springdoc-openapi. Build : Maven (`./mvnw`).
-- **Frontend** `apps/front` : Angular 20 (standalone, signals), TypeScript strict, RxJS.
+- **Frontend** `apps/front` : Angular 22 (standalone, signals, OnPush par défaut), TypeScript strict, RxJS.
 
 ## Domaine métier
 

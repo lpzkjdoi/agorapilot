@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Publication, PublicationMedia } from '../../publication.model';
@@ -19,8 +19,8 @@ const draft: Publication = {
 function image(id: number): PublicationMedia {
   return {
     id,
-    title: `Affiche ${ id }`,
-    originalFilename: `affiche-${ id }.png`,
+    title: `Affiche ${id}`,
+    originalFilename: `affiche-${id}.png`,
     contentType: 'image/png',
     width: 1200,
     height: 1800,
@@ -45,7 +45,7 @@ describe('PublicationCardComponent', () => {
       imports: [PublicationCardComponent],
       // La carte dérive l'URL de sa vignette via `MediasService`, qui injecte
       // `HttpClient` — aucune requête n'est émise pour autant.
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -70,24 +70,37 @@ describe('PublicationCardComponent', () => {
   // ------------------------------- Texte -------------------------------
 
   it('should use the first line as the title and the rest as the excerpt', async () => {
-    const fixture = await render({ ...draft, content: 'Marché de Noël\nInscriptions ouvertes\njusqu\'au 30 novembre' });
+    const fixture = await render({
+      ...draft,
+      content: "Marché de Noël\nInscriptions ouvertes\njusqu'au 30 novembre",
+    });
 
     expect(el(fixture).querySelector('.title')?.textContent?.trim()).toBe('Marché de Noël');
-    expect(el(fixture).querySelector('.excerpt')?.textContent?.trim())
-      .toBe('Inscriptions ouvertes jusqu\'au 30 novembre');
+    expect(el(fixture).querySelector('.excerpt')?.textContent?.trim()).toBe(
+      "Inscriptions ouvertes jusqu'au 30 novembre",
+    );
   });
 
   it('should cut a single block after its first sentence', async () => {
-    const fixture = await render({ ...draft, content: 'Collecte des encombrants le 24 novembre. Sortez vos objets la veille.' });
+    const fixture = await render({
+      ...draft,
+      content: 'Collecte des encombrants le 24 novembre. Sortez vos objets la veille.',
+    });
 
-    expect(el(fixture).querySelector('.title')?.textContent?.trim()).toBe('Collecte des encombrants le 24 novembre.');
-    expect(el(fixture).querySelector('.excerpt')?.textContent?.trim()).toBe('Sortez vos objets la veille.');
+    expect(el(fixture).querySelector('.title')?.textContent?.trim()).toBe(
+      'Collecte des encombrants le 24 novembre.',
+    );
+    expect(el(fixture).querySelector('.excerpt')?.textContent?.trim()).toBe(
+      'Sortez vos objets la veille.',
+    );
   });
 
   it('should keep a short single line as the title, without excerpt', async () => {
     const fixture = await render(draft);
 
-    expect(el(fixture).querySelector('.title')?.textContent?.trim()).toBe('Fermeture exceptionnelle de la mairie');
+    expect(el(fixture).querySelector('.title')?.textContent?.trim()).toBe(
+      'Fermeture exceptionnelle de la mairie',
+    );
     expect(el(fixture).querySelector('.excerpt')).toBeNull();
   });
 
@@ -140,17 +153,32 @@ describe('PublicationCardComponent', () => {
   // ------------------------------ Traçabilité ------------------------------
 
   it('should name the author, and whoever modified it since', async () => {
-    const created = await render({ ...draft, createdAt: '2026-03-20T10:30:00', createdBy: 'camille',
-                                   updatedAt: '2026-03-20T10:30:00', updatedBy: 'camille' });
+    const created = await render({
+      ...draft,
+      createdAt: '2026-03-20T10:30:00',
+      createdBy: 'camille',
+      updatedAt: '2026-03-20T10:30:00',
+      updatedBy: 'camille',
+    });
     expect(el(created).querySelector('.date')?.textContent).toContain('par camille');
     expect(el(created).querySelector('.date')?.textContent).not.toContain('modifiée');
 
-    const modified = await render({ ...draft, createdAt: '2026-03-20T10:30:00', createdBy: 'camille',
-                                    updatedAt: '2026-03-21T09:00:00', updatedBy: 'bruno' });
+    const modified = await render({
+      ...draft,
+      createdAt: '2026-03-20T10:30:00',
+      createdBy: 'camille',
+      updatedAt: '2026-03-21T09:00:00',
+      updatedBy: 'bruno',
+    });
     expect(el(modified).querySelector('.date')?.textContent).toContain('modifiée par bruno');
 
-    const byAuthor = await render({ ...draft, createdAt: '2026-03-20T10:30:00', createdBy: 'camille',
-                                    updatedAt: '2026-03-21T09:00:00', updatedBy: 'camille' });
+    const byAuthor = await render({
+      ...draft,
+      createdAt: '2026-03-20T10:30:00',
+      createdBy: 'camille',
+      updatedAt: '2026-03-21T09:00:00',
+      updatedBy: 'camille',
+    });
     const text = el(byAuthor).querySelector('.date')?.textContent ?? '';
     expect(text).toContain('modifiée');
     expect(text).not.toContain('modifiée par');
@@ -161,7 +189,9 @@ describe('PublicationCardComponent', () => {
   });
 
   it('should format `createdAt` in French when the API exposes it', async () => {
-    const date = el(await render({ ...draft, createdAt: '2026-03-20T10:30:00' })).querySelector('.date');
+    const date = el(await render({ ...draft, createdAt: '2026-03-20T10:30:00' })).querySelector(
+      '.date',
+    );
 
     expect(date?.textContent).toContain('20 mars 2026');
     expect(date?.textContent).toContain('10:30');
@@ -176,7 +206,9 @@ describe('PublicationCardComponent', () => {
 
     expect(el(fixture).querySelector('.action-facebook')).toBeNull();
     click(fixture, '.action-diffuse');
-    expect(el(fixture).querySelector('.action-diffuse')?.getAttribute('aria-expanded')).toBe('true');
+    expect(el(fixture).querySelector('.action-diffuse')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
     click(fixture, '.action-facebook');
 
     expect(facebook).toHaveBeenCalledWith(verified);
@@ -201,7 +233,9 @@ describe('PublicationCardComponent', () => {
     fixture.componentInstance.edit.subscribe(edit);
 
     expect(el(fixture).querySelector('.action-diffuse')).toBeNull();
-    expect(el(fixture).querySelector('.hint')?.textContent).toContain('une fois la publication vérifiée');
+    expect(el(fixture).querySelector('.hint')?.textContent).toContain(
+      'une fois la publication vérifiée',
+    );
     click(fixture, '.action-review');
 
     expect(edit).toHaveBeenCalledWith(draft);
@@ -267,12 +301,26 @@ describe('PublicationCardComponent', () => {
   it('should offer only the actions the account may perform', async () => {
     const fixture = TestBed.createComponent(PublicationCardComponent);
     fixture.componentRef.setInput('publication', verified);
-    for (const input of ['canEdit', 'canDelete', 'canPublish', 'canSchedule', 'canManageMedias', 'canAssignCampaign']) {
+    for (const input of [
+      'canEdit',
+      'canDelete',
+      'canPublish',
+      'canSchedule',
+      'canManageMedias',
+      'canAssignCampaign',
+    ]) {
       fixture.componentRef.setInput(input, false);
     }
     fixture.detectChanges();
 
-    for (const selector of ['.action-diffuse', '.action-review', '.action-edit', '.action-delete', '.campaign', '.media-add']) {
+    for (const selector of [
+      '.action-diffuse',
+      '.action-review',
+      '.action-edit',
+      '.action-delete',
+      '.campaign',
+      '.media-add',
+    ]) {
       expect(el(fixture).querySelector(selector), selector).toBeNull();
     }
   });
@@ -298,7 +346,9 @@ describe('PublicationCardComponent', () => {
 
     expect(thumbnail?.getAttribute('src')).toBe('/api/medias/4/file');
     expect(thumbnail?.getAttribute('loading')).toBe('lazy');
-    expect(el(fixture).querySelector('.media-button')?.getAttribute('aria-label')).toBe('Gérer les visuels (2)');
+    expect(el(fixture).querySelector('.media-button')?.getAttribute('aria-label')).toBe(
+      'Gérer les visuels (2)',
+    );
     click(fixture, '.media-button');
     expect(manage).toHaveBeenCalledTimes(1);
   });
@@ -310,11 +360,16 @@ describe('PublicationCardComponent', () => {
       medias: [{ ...image(4), contentType: 'application/pdf' }, image(5)],
     });
 
-    expect(el(fixture).querySelector('.media-thumbnail')?.getAttribute('src')).toBe('/api/medias/5/file');
+    expect(el(fixture).querySelector('.media-thumbnail')?.getAttribute('src')).toBe(
+      '/api/medias/5/file',
+    );
   });
 
   it('should fall back to the icon when only a PDF is attached', async () => {
-    const fixture = await render({ ...draft, medias: [{ ...image(4), contentType: 'application/pdf' }] });
+    const fixture = await render({
+      ...draft,
+      medias: [{ ...image(4), contentType: 'application/pdf' }],
+    });
 
     expect(el(fixture).querySelector('.media-thumbnail')).toBeNull();
     expect(el(fixture).querySelector('.media .media-placeholder')).not.toBeNull();
@@ -331,8 +386,13 @@ describe('PublicationCardComponent', () => {
   });
 
   it('should describe the thumbnail with the alt text, and leave it empty without one', async () => {
-    const described = await render({ ...draft, medias: [{ ...image(4), altText: 'Affiche du marché' }] });
-    expect(el(described).querySelector('.media-thumbnail')?.getAttribute('alt')).toBe('Affiche du marché');
+    const described = await render({
+      ...draft,
+      medias: [{ ...image(4), altText: 'Affiche du marché' }],
+    });
+    expect(el(described).querySelector('.media-thumbnail')?.getAttribute('alt')).toBe(
+      'Affiche du marché',
+    );
 
     const plain = await render({ ...draft, medias: [image(4)] });
     expect(el(plain).querySelector('.media-thumbnail')?.getAttribute('alt')).toBe('');
@@ -345,7 +405,9 @@ describe('PublicationCardComponent', () => {
   });
 
   it('should not show a counter for a single visual', async () => {
-    expect(el(await render({ ...draft, medias: [image(4)] })).querySelector('.media-count')).toBeNull();
+    expect(
+      el(await render({ ...draft, medias: [image(4)] })).querySelector('.media-count'),
+    ).toBeNull();
   });
 
   // ------------------------------ Suppression ------------------------------
@@ -359,7 +421,9 @@ describe('PublicationCardComponent', () => {
 
     expect(remove).not.toHaveBeenCalled();
     expect(el(fixture).querySelector('[role="menu"]')).toBeNull();
-    expect(el(fixture).querySelector('.confirm')?.textContent).toContain('diffusions programmées seront annulées');
+    expect(el(fixture).querySelector('.confirm')?.textContent).toContain(
+      'diffusions programmées seront annulées',
+    );
 
     click(fixture, '.action-confirm-delete');
 
@@ -395,7 +459,9 @@ describe('PublicationCardComponent', () => {
 
   it('should show the delete button directly in the footer, for drafts as for verified publications', async () => {
     for (const publication of [draft, verified]) {
-      const button = el(await render(publication)).querySelector<HTMLButtonElement>('.footer > .action-delete');
+      const button = el(await render(publication)).querySelector<HTMLButtonElement>(
+        '.footer > .action-delete',
+      );
       expect(button?.getAttribute('aria-label')).toBe('Supprimer');
     }
   });

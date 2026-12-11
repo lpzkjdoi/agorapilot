@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpEventType, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpEventType, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Media } from './media.model';
@@ -25,7 +25,7 @@ describe('MediasService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(MediasService);
@@ -103,8 +103,9 @@ describe('MediasService', () => {
 
   it('should surface upload progress events, not only the final response', () => {
     const types: HttpEventType[] = [];
-    service.upload(new File(['contenu'], 'a.png', { type: 'image/png' }))
-           .subscribe((event) => types.push(event.type));
+    service
+      .upload(new File(['contenu'], 'a.png', { type: 'image/png' }))
+      .subscribe((event) => types.push(event.type));
 
     const request = httpTesting.expectOne('/api/medias');
     request.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 100 });
@@ -135,12 +136,16 @@ describe('MediasService', () => {
 
   it('should relay the server error when a format is refused', () => {
     let error: unknown;
-    service.upload(new File(['x'], 'a.txt', { type: 'text/plain' }))
-           .subscribe({ error: (err) => (error = err) });
+    service
+      .upload(new File(['x'], 'a.txt', { type: 'text/plain' }))
+      .subscribe({ error: (err) => (error = err) });
 
-    httpTesting.expectOne('/api/medias')
-               .flush({ message: 'Format non reconnu.', code: 415 },
-                      { status: 415, statusText: 'Unsupported Media Type' });
+    httpTesting
+      .expectOne('/api/medias')
+      .flush(
+        { message: 'Format non reconnu.', code: 415 },
+        { status: 415, statusText: 'Unsupported Media Type' },
+      );
 
     expect(error).toBeInstanceOf(HttpErrorResponse);
     expect((error as HttpErrorResponse).status).toBe(415);

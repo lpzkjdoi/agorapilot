@@ -1,7 +1,11 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { Occurrence } from '../../../occurrences/occurrence.model';
@@ -11,13 +15,23 @@ import { provideSignedInAs } from '../../../../core/auth/auth.testing';
 
 registerLocaleData(localeFr, 'fr-FR');
 
-function occurrence(id: number, scheduledAt: string, overrides: Partial<Occurrence> = {}): Occurrence {
+function occurrence(
+  id: number,
+  scheduledAt: string,
+  overrides: Partial<Occurrence> = {},
+): Occurrence {
   return {
     id,
     scheduledAt,
     pinned: false,
     status: 'SCHEDULED',
-    publication: { id, content: `Publication ${ id }`, status: 'VERIFIED', medias: [], campaign: null },
+    publication: {
+      id,
+      content: `Publication ${id}`,
+      status: 'VERIFIED',
+      medias: [],
+      campaign: null,
+    },
     deliveries: [{ id: id * 10, channel: 'FACEBOOK', status: 'PENDING' }],
     ...overrides,
   };
@@ -48,9 +62,10 @@ describe('CalendarPageComponent', () => {
 
   function expectMonth(from: string, to: string): TestRequest {
     return httpTesting.expectOne(
-      (request) => request.url === '/api/occurrences'
-        && request.params.get('from') === from
-        && request.params.get('to') === to,
+      (request) =>
+        request.url === '/api/occurrences' &&
+        request.params.get('from') === from &&
+        request.params.get('to') === to,
     );
   }
 
@@ -64,7 +79,9 @@ describe('CalendarPageComponent', () => {
   /** La case du `day` du mois affiché. */
   function cell(day: number): HTMLElement {
     const cells = Array.from(element.querySelectorAll<HTMLElement>('.month-cell'));
-    return cells.filter((candidate) => !candidate.classList.contains('month-cell-outside'))[day - 1];
+    return cells.filter((candidate) => !candidate.classList.contains('month-cell-outside'))[
+      day - 1
+    ];
   }
 
   function reloadWith(occurrences: Occurrence[]): void {
@@ -78,7 +95,7 @@ describe('CalendarPageComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CalendarPageComponent],
-      providers: [provideSignedInAs(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideSignedInAs(), provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -94,7 +111,9 @@ describe('CalendarPageComponent', () => {
     render();
 
     expect(element.querySelector('h1')?.textContent).toBe('Octobre 2026');
-    expect(element.querySelector('.calendar-subtitle')?.textContent).toContain('Planification des publications');
+    expect(element.querySelector('.calendar-subtitle')?.textContent).toContain(
+      'Planification des publications',
+    );
     expect(element.querySelector('.calendar-legend')?.textContent).toContain('Facebook');
     expect(element.querySelector('.calendar-legend')?.textContent).toContain('Intramuros');
   });
@@ -116,16 +135,22 @@ describe('CalendarPageComponent', () => {
 
   it('should surface a loading error', () => {
     fixture = TestBed.createComponent(CalendarPageComponent);
-    expectMonth('2026-10-01', '2026-11-01').flush('boom', { status: 500, statusText: 'Server Error' });
+    expectMonth('2026-10-01', '2026-11-01').flush('boom', {
+      status: 500,
+      statusText: 'Server Error',
+    });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent)
-      .toContain('Le calendrier n’a pas pu être chargé.');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent,
+    ).toContain('Le calendrier n’a pas pu être chargé.');
   });
 
   it('should move between months and back to today', () => {
     render();
-    const [previous, today, next] = Array.from(element.querySelectorAll<HTMLButtonElement>('.calendar-nav button'));
+    const [previous, today, next] = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.calendar-nav button'),
+    );
 
     next.click();
     expectMonth('2026-11-01', '2026-12-01').flush([]);
@@ -147,7 +172,9 @@ describe('CalendarPageComponent', () => {
 
   it('should ignore a late answer for a month that is no longer displayed', () => {
     render();
-    const [previous, , next] = Array.from(element.querySelectorAll<HTMLButtonElement>('.calendar-nav button'));
+    const [previous, , next] = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.calendar-nav button'),
+    );
 
     next.click();
     previous.click();
@@ -175,7 +202,10 @@ describe('CalendarPageComponent', () => {
       reloadWith([occurrence(1, '2026-10-14T18:30:00')]);
 
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: 'Diffusion reprogrammée le mercredi 14 octobre à 18:30.' }),
+        expect.objectContaining({
+          level: 'success',
+          message: 'Diffusion reprogrammée le mercredi 14 octobre à 18:30.',
+        }),
       ]);
       expect(cell(14).textContent).toContain('Publication 1');
     });
@@ -185,8 +215,10 @@ describe('CalendarPageComponent', () => {
 
       drop(cell(14), 2);
 
-      expect(httpTesting.expectOne('/api/occurrences/2/schedule').request.body)
-        .toEqual({ date: '2026-10-14', time: '20:15' });
+      expect(httpTesting.expectOne('/api/occurrences/2/schedule').request.body).toEqual({
+        date: '2026-10-14',
+        time: '20:15',
+      });
     });
 
     it('should do nothing when dropped back on its own day', () => {
@@ -201,16 +233,19 @@ describe('CalendarPageComponent', () => {
       render();
 
       drop(cell(14), 1);
-      httpTesting.expectOne('/api/occurrences/1/schedule').flush(
-        { message: 'La diffusion 1 est déjà traitée ou imminente.', code: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
+      httpTesting
+        .expectOne('/api/occurrences/1/schedule')
+        .flush(
+          { message: 'La diffusion 1 est déjà traitée ou imminente.', code: 409 },
+          { status: 409, statusText: 'Conflict' },
+        );
       reloadWith(october);
 
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'La diffusion n’a pas pu être déplacée. La diffusion 1 est déjà traitée ou imminente.',
+          message:
+            'La diffusion n’a pas pu être déplacée. La diffusion 1 est déjà traitée ou imminente.',
         }),
       ]);
     });
@@ -274,7 +309,10 @@ describe('CalendarPageComponent', () => {
 
       expect(element.querySelector('app-edit-occurrence-modal')).toBeNull();
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: 'Diffusion reprogrammée le lundi 12 octobre à 17:00.' }),
+        expect.objectContaining({
+          level: 'success',
+          message: 'Diffusion reprogrammée le lundi 12 octobre à 17:00.',
+        }),
       ]);
     });
 
@@ -308,7 +346,10 @@ describe('CalendarPageComponent', () => {
     });
 
     it('should stop a repetition after confirmation and reload the month', () => {
-      render([occurrence(1, '2026-10-12T16:45:00', { seriesId: 3 }), occurrence(5, '2026-10-19T16:45:00', { seriesId: 3 })]);
+      render([
+        occurrence(1, '2026-10-12T16:45:00', { seriesId: 3 }),
+        occurrence(5, '2026-10-19T16:45:00', { seriesId: 3 }),
+      ]);
       openDay(12);
 
       cell(12).querySelector<HTMLButtonElement>('.day-panel-stop')!.click();
@@ -321,7 +362,10 @@ describe('CalendarPageComponent', () => {
       reloadWith([]);
 
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: 'Répétition arrêtée : ses diffusions à venir sont annulées.' }),
+        expect.objectContaining({
+          level: 'success',
+          message: 'Répétition arrêtée : ses diffusions à venir sont annulées.',
+        }),
       ]);
       expect(element.querySelector('app-calendar-day-panel')).toBeNull();
     });
@@ -333,14 +377,19 @@ describe('CalendarPageComponent', () => {
       fixture.detectChanges();
       cell(12).querySelector<HTMLButtonElement>('.day-panel-stop-confirm')!.click();
 
-      httpTesting.expectOne('/api/occurrence-series/3').flush(
-        { message: 'La série 3 est déjà terminée ou arrêtée.' }, { status: 409, statusText: 'Conflict' });
+      httpTesting
+        .expectOne('/api/occurrence-series/3')
+        .flush(
+          { message: 'La série 3 est déjà terminée ou arrêtée.' },
+          { status: 409, statusText: 'Conflict' },
+        );
       reloadWith([]);
 
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'La répétition n’a pas pu être arrêtée. La série 3 est déjà terminée ou arrêtée.',
+          message:
+            'La répétition n’a pas pu être arrêtée. La série 3 est déjà terminée ou arrêtée.',
         }),
       ]);
     });
@@ -386,7 +435,10 @@ describe('CalendarPageComponent', () => {
 
       expect(element.querySelector('app-retry-occurrence-modal')).toBeNull();
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: 'Diffusion reprise : elle partira le samedi 10 octobre à 18:30.' }),
+        expect.objectContaining({
+          level: 'success',
+          message: 'Diffusion reprise : elle partira le samedi 10 octobre à 18:30.',
+        }),
       ]);
     });
 
@@ -395,17 +447,20 @@ describe('CalendarPageComponent', () => {
       openRetry();
 
       submit();
-      httpTesting.expectOne('/api/occurrences/4/retry').flush(
-        { message: 'Plus aucune publication possible le 2026-10-10.', code: 400 },
-        { status: 400, statusText: 'Bad Request' },
-      );
+      httpTesting
+        .expectOne('/api/occurrences/4/retry')
+        .flush(
+          { message: 'Plus aucune publication possible le 2026-10-10.', code: 400 },
+          { status: 400, statusText: 'Bad Request' },
+        );
       fixture.detectChanges();
 
       expect(element.querySelector('app-retry-occurrence-modal')).not.toBeNull();
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'La diffusion n’a pas pu être reprise. Plus aucune publication possible le 2026-10-10.',
+          message:
+            'La diffusion n’a pas pu être reprise. Plus aucune publication possible le 2026-10-10.',
         }),
       ]);
     });
@@ -414,10 +469,12 @@ describe('CalendarPageComponent', () => {
       openRetry();
 
       submit();
-      httpTesting.expectOne('/api/occurrences/4/retry').flush(
-        { message: 'La diffusion 4 n’est pas en échec.', code: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
+      httpTesting
+        .expectOne('/api/occurrences/4/retry')
+        .flush(
+          { message: 'La diffusion 4 n’est pas en échec.', code: 409 },
+          { status: 409, statusText: 'Conflict' },
+        );
       reloadWith(october);
 
       expect(element.querySelector('app-retry-occurrence-modal')).toBeNull();

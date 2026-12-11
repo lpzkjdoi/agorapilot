@@ -1,4 +1,4 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Campaign } from './campaign.model';
@@ -22,7 +22,7 @@ describe('CampaignsService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(CampaignsService);
@@ -84,7 +84,12 @@ describe('CampaignsService', () => {
     expect((error as HttpErrorResponse).status).toBe(500);
   });
   it('should PUT the edited campaign on /api/campaigns/{id}', () => {
-    const body = { name: 'Parcs', description: '', startDate: '2026-03-01T00:00:00', endDate: null };
+    const body = {
+      name: 'Parcs',
+      description: '',
+      startDate: '2026-03-01T00:00:00',
+      endDate: null,
+    };
     let received: Campaign | undefined;
     service.updateCampaign(1, body).subscribe((campaign) => (received = campaign));
 

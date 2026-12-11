@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -21,7 +21,7 @@ describe('routes', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter(routes), provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -62,7 +62,11 @@ describe('routes', () => {
   it('should keep the accounts page for the accounts administrators', async () => {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl('/comptes');
-    (await meRequest()).flush({ username: 'camille', status: 'ACTIVE', permissions: ['publications:read'] });
+    (await meRequest()).flush({
+      username: 'camille',
+      status: 'ACTIVE',
+      permissions: ['publications:read'],
+    });
     await navigation;
 
     expect(TestBed.inject(Router).url).toBe('/dashboard');
@@ -72,7 +76,11 @@ describe('routes', () => {
   it('should keep the Facebook channel page for the accounts managing the channels', async () => {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl('/canal-facebook');
-    (await meRequest()).flush({ username: 'camille', status: 'ACTIVE', permissions: ['publications:read'] });
+    (await meRequest()).flush({
+      username: 'camille',
+      status: 'ACTIVE',
+      permissions: ['publications:read'],
+    });
     await navigation;
 
     expect(TestBed.inject(Router).url).toBe('/dashboard');
@@ -186,7 +194,11 @@ describe('routes', () => {
   it('should send an account to the first page it may open', async () => {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl('/dashboard');
-    (await meRequest()).flush({ username: 'camille', status: 'ACTIVE', permissions: ['medias:read'] });
+    (await meRequest()).flush({
+      username: 'camille',
+      status: 'ACTIVE',
+      permissions: ['medias:read'],
+    });
     await navigation;
 
     expect(TestBed.inject(Router).url).toBe('/medias');
