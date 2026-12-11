@@ -497,7 +497,7 @@ jobs:
           echo "Release publiée : $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
 
   # Une carte Discord à chaque run, réussi ou non : passage de version, lien
-  # vers les notes de la Release, durée, étapes en échec. Sans le secret
+  # vers les notes de la Release, étapes en échec, durée, liens. Sans le secret
   # DISCORD_DEPLOIEMENTS_URL, la carte est seulement écrite dans le journal.
   # Un envoi raté ne fait pas échouer le run (cf. deploy-notification.mjs).
   notify:
@@ -526,7 +526,7 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           set -uo pipefail
-          if [ -n "$TAG" ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,body > release.json 2>/dev/null; then
+          if [ -n "$TAG" ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url > release.json 2>/dev/null; then
             echo "Release $TAG trouvée."
           else
             echo '{}' > release.json
@@ -544,7 +544,6 @@ jobs:
           VERSION: ${{ needs.check.outputs.version || inputs.version || github.ref_name }}
           PREVIOUS_VERSION: ${{ needs.deploy.outputs.previous }}
           PROD_HOST: ${{ needs.deploy.outputs.host }}
-          IMAGES_REBUILT: ${{ needs.check.outputs.build }}
           DEPLOYED_SHA: ${{ steps.context.outputs.sha }}
           RUN_STARTED_AT: ${{ steps.context.outputs.started }}
           RELEASE_JSON: release.json

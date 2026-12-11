@@ -4,7 +4,8 @@
 // de chaque job, version en ligne avant le déploiement, notes de la Release) et
 // ce module en fait un message de webhook Discord : une carte (embed) dont le
 // titre dit si la version est en ligne, avec le passage de version, le lien vers
-// les notes de version et le détail du run.
+// les notes de version, la durée et les liens utiles, chaque partie séparée de
+// la suivante par une ligne vide.
 //
 // - `buildDeployMessage(info)` : pur, testé par `deploy-notification.test.mjs`
 //   (`node --test '.github/scripts/*.test.mjs'`) ;
@@ -32,9 +33,9 @@ export const JOB_LABELS = Object.freeze({
   release: 'Publication de la Release',
 });
 
-// Limites de Discord : 256 caractères de titre, 1024 par valeur de champ.
-const FIELD_MAX = 1024;
-const NOTES_MAX = 900;
+// Discord n'affiche pas de ligne vide en fin de bloc : un caractère invisible
+// sur la dernière ligne la garde, et sépare ainsi chaque partie de la carte.
+export const SPACER = '\n\u200b';
 
 /** Compare deux versions `X.Y.Z` ; renvoie <0, 0 ou >0. */
 export function compareVersions(a, b) {
@@ -74,47 +75,6 @@ export function formatDuration(startIso, endIso) {
   return m > 0 ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
 }
 
-/**
- * Résumé des notes générées par GitHub : rubriques (`### …`) et titres des PR
- * (`* Titre by @x in https://…/pull/12`), sans auteurs ni « Full Changelog ».
- * Coupé à `max` caractères, avec le nombre de PR non affichées.
- */
-export function summarizeReleaseNotes(body, max = NOTES_MAX) {
-  if (!body) return null;
-  const lines = [];
-  let count = 0;
-  for (const raw of body.split(/\r?\n/)) {
-    const line = raw.trim();
-    const heading = line.match(/^#{2,3}\s+(.+)$/);
-    if (heading) {
-      if (/what'?s changed/i.test(heading[1])) continue;
-      lines.push({ text: `**${heading[1]}**`, pr: false });
-      continue;
-    }
-    const item = line.match(/^[*-]\s+(.+?)(?:\s+by\s+@\S+)?(?:\s+in\s+(https:\/\/\S+\/pull\/(\d+)))?$/);
-    if (item && item[2]) {
-      count++;
-      lines.push({ text: `• ${item[1]} ([#${item[3]}](${item[2]}))`, pr: true });
-    }
-  }
-  if (count === 0) return null;
-
-  // Une rubrique sans PR à sa suite (coupée ou vide) ne s'affiche pas.
-  const kept = [];
-  let length = 0;
-  let shown = 0;
-  for (const [i, l] of lines.entries()) {
-    if (!l.pr && !(lines[i + 1]?.pr)) continue;
-    if (length + l.text.length + 1 > max) break;
-    kept.push(l.text);
-    length += l.text.length + 1;
-    if (l.pr) shown++;
-  }
-  while (kept.length && !kept.at(-1).startsWith('•')) kept.pop();
-  if (shown < count) kept.push(`… et ${count - shown} autre${count - shown > 1 ? 's' : ''}`);
-  return kept.join('\n');
-}
-
 const truncate = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Résultat global du run, d'après celui de chaque job (`toJSON(needs)`). */
@@ -143,9 +103,7 @@ export function overallStatus(needs) {
  * @param {string} [info.now] fin du run (ISO)
  * @param {string} [info.prodHost] domaine de la production
  * @param {string} [info.sha] commit déployé
- * @param {boolean} [info.imagesRebuilt] images construites par ce run
  * @param {string} [info.releaseUrl] page de la Release
- * @param {string} [info.releaseBody] notes de la Release
  */
 export function buildDeployMessage(info) {
   const server = info.serverUrl ?? 'https://github.com';
@@ -195,17 +153,13 @@ export function buildDeployMessage(info) {
 
   const fields = [];
 
-  // Notes de version : lien vers la Release, comparaison, résumé des PR.
+  // Notes de version : lien vers la Release et comparaison des deux tags.
   if (status === 'success') {
     const links = [`[Notes de la ${tag}](${info.releaseUrl ?? `${repoUrl}/releases/tag/${tag}`})`];
     if (prev && transition.kind !== 'redeploy') {
       links.push(`[Comparer v${prev}…${tag}](${repoUrl}/compare/v${prev}...${tag})`);
     }
-    fields.push({ name: '📝 Changelog', value: links.join(' · '), inline: false });
-    const notes = transition.kind === 'upgrade' || transition.kind === 'first'
-      ? summarizeReleaseNotes(info.releaseBody)
-      : null;
-    if (notes) fields.push({ name: '📦 Au programme', value: truncate(notes, FIELD_MAX), inline: false });
+    fields.push({ name: '📝 Changelog', value: links.join(' · ') });
   }
 
   // État de chaque job, quand l'un d'eux n'est pas allé au bout.
@@ -213,32 +167,23 @@ export function buildDeployMessage(info) {
     .filter(([job]) => ['failure', 'cancelled'].includes(info.needs?.[job]?.result))
     .map(([job, label]) => `${info.needs[job].result === 'failure' ? '❌' : '⏹️'} ${label}`);
   if (problems.length) {
-    fields.push({
-      name: status === 'success' ? '⚠️ À regarder' : '🧭 Étapes en échec',
-      value: problems.join('\n'),
-      inline: false,
-    });
+    fields.push({ name: status === 'success' ? '⚠️ À regarder' : '🧭 Étapes en échec', value: problems.join('\n') });
   }
 
-  fields.push({
-    name: '⚙️ Déclenché par',
-    value: info.event === 'push' ? `tag ${tag} poussé par ${info.actor}` : `relance manuelle par ${info.actor}`,
-    inline: true,
-  });
   const duration = formatDuration(info.runStartedAt, info.now);
-  if (duration) fields.push({ name: '⏱️ Durée', value: duration, inline: true });
-  if (info.needs?.check?.result === 'success') {
-    fields.push({
-      name: '🐳 Images',
-      value: info.imagesRebuilt ? 'construites et scannées' : 'réutilisées (déjà sur GHCR)',
-      inline: true,
-    });
-  }
+  if (duration) fields.push({ name: '⏱️ Durée', value: duration });
 
   const links = [];
   if (info.prodHost && status === 'success') links.push(`[Ouvrir AgoraPilot](https://${info.prodHost})`);
   links.push(`[Run GitHub Actions](${runUrl})`);
-  fields.push({ name: '🔗 Liens', value: links.join(' · '), inline: false });
+  fields.push({ name: '🔗 Liens', value: links.join(' · ') });
+
+  // Une partie par ligne, une ligne vide entre deux parties.
+  const spaced = fields.map((f, i) => ({
+    name: f.name,
+    value: i < fields.length - 1 ? f.value + SPACER : f.value,
+    inline: false,
+  }));
 
   return {
     username: 'AgoraPilot · déploiement',
@@ -247,9 +192,9 @@ export function buildDeployMessage(info) {
       {
         title: truncate(title, 256),
         url: runUrl,
-        description: description.join('\n'),
+        description: description.join('\n') + SPACER,
         color,
-        fields,
+        fields: spaced,
         footer: { text: `AgoraPilot · prod${info.sha ? ` · ${info.sha.slice(0, 7)}` : ''}` },
         timestamp: info.now ?? new Date().toISOString(),
       },
@@ -280,9 +225,7 @@ export function infoFromEnv(env) {
     now: new Date().toISOString(),
     prodHost: env.PROD_HOST,
     sha: env.DEPLOYED_SHA,
-    imagesRebuilt: env.IMAGES_REBUILT === 'true',
     releaseUrl: release.url,
-    releaseBody: release.body,
   };
 }
 
