@@ -176,6 +176,19 @@ describe('buildDeployMessage', () => {
     assert.equal(field(e, 'À regarder'), '❌ Scan Trivy\n❌ Publication de la Release');
   });
 
+  it('explique un déploiement bloqué par le scan Trivy', () => {
+    const e = embed({ needs: { check: ok, build: ok, scan: failure, deploy: skipped, release: skipped } });
+    assert.equal(e.title, '❌ Échec du déploiement de la 1.9.2');
+    assert.match(e.description, /La production n'a pas été touchée : la 1\.9\.1 reste en ligne\./);
+    assert.match(e.description, /🛡️ Vulnérabilités HIGH\/CRITICAL corrigeables/);
+    assert.equal(field(e, 'Étapes en échec'), '❌ Scan Trivy');
+  });
+
+  it('ne parle pas de vulnérabilités pour un échec de build', () => {
+    const e = embed({ needs: { check: ok, build: failure, scan: skipped, deploy: skipped, release: skipped } });
+    assert.doesNotMatch(e.description, /Vulnérabilités/);
+  });
+
   it('signale une version refusée dès la vérification', () => {
     const e = embed({ needs: { check: failure, build: skipped, scan: skipped, deploy: skipped, release: skipped } });
     assert.equal(field(e, 'Étapes en échec'), '❌ Vérification de la version');

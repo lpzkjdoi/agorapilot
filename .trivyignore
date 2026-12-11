@@ -1,0 +1,12 @@
+# Vulnérabilités acceptées par le scan Trivy des images (Docker CI, Deploy
+# preprod et Deploy prod, où il est bloquant).
+#
+# Une CVE ne va ici que si elle n'est pas exploitable dans AgoraPilot, ou le
+# temps qu'un correctif amont arrive. Chaque entrée porte :
+#   - une ligne de commentaire : image concernée, raison, qui l'a décidé et quand ;
+#   - une date de fin (`exp:`), passée laquelle la CVE rebloque d'elle-même.
+#
+# Exemple :
+#   # back — CVE-2026-12345 (libfoo) : fonction jamais appelée par le back.
+#   # Décidé par Maxime le 2026-12-11, à revoir à la prochaine image de base.
+#   CVE-2026-12345 exp:2027-03-31
