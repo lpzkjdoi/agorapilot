@@ -203,8 +203,10 @@ vulnérabilité apparaît d'ordinaire dans la PR qui l'apporte. Mais la base de
 Trivy évolue : une CVE publiée entre la fusion et le tag bloque quand même le
 déploiement. Dans ce cas :
 
-1. **monter** l'image de base (digest) ou la dépendance en cause, dans une PR
-   vers `develop`, puis publier une nouvelle version ;
+1. **reconstruire** : les deux images passent `apk upgrade` à la construction,
+   et une nouvelle version récupère les correctifs Alpine publiés depuis ;
+   sinon, **monter** l'image de base (digest) ou la dépendance en cause, dans
+   une PR vers `develop`, puis publier une nouvelle version ;
 2. ou, si la CVE n'est pas exploitable dans AgoraPilot, la **déclarer** dans
    [`.trivyignore`](../.trivyignore), avec sa justification et une date de fin
    (`exp:`), puis publier une nouvelle version.

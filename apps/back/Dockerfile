@@ -70,7 +70,11 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # publication sont exprimés sans zone explicite, à l'heure du conteneur.
 # Rien d'autre : ni polices (aucun texte n'est dessiné dans les images), ni
 # certificats système (la JVM a son propre magasin, lib/security/cacerts).
-RUN apk add --no-cache tzdata
+#
+# `apk upgrade` : les correctifs de sécurité d'Alpine (busybox, OpenSSL…)
+# arrivent bien avant une nouvelle image de base épinglée ; sans eux, le scan
+# Trivy, bloquant avant la production, refuse l'image.
+RUN apk upgrade --no-cache && apk add --no-cache tzdata
 
 ENV TZ=Europe/Paris \
     # Encodage des noms de fichiers et des sorties : sans locale, Java retombe
