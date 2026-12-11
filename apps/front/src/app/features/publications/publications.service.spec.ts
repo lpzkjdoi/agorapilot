@@ -1,11 +1,7 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import {
-  CreatePublicationRequest,
-  Publication,
-  PublicationDelivery,
-} from './publication.model';
+import { CreatePublicationRequest, Publication, PublicationDelivery } from './publication.model';
 import { PublicationsService } from './publications.service';
 
 const publications: Publication[] = [
@@ -19,7 +15,7 @@ describe('PublicationsService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(PublicationsService);
@@ -96,10 +92,12 @@ describe('PublicationsService', () => {
     let error: unknown;
     service.publishOnFacebook(5).subscribe({ error: (err) => (error = err) });
 
-    httpTesting.expectOne('/api/publications/5/deliveries').flush(
-      { message: 'No token available', code: 502 },
-      { status: 502, statusText: 'Bad Gateway' },
-    );
+    httpTesting
+      .expectOne('/api/publications/5/deliveries')
+      .flush(
+        { message: 'No token available', code: 502 },
+        { status: 502, statusText: 'Bad Gateway' },
+      );
 
     expect(error).toBeInstanceOf(HttpErrorResponse);
     expect((error as HttpErrorResponse).status).toBe(502);
@@ -107,7 +105,7 @@ describe('PublicationsService', () => {
   });
 
   it('should GET the EventProxy export as a blob, named after `Content-Disposition`', () => {
-    let received: { content: Blob, filename: string } | undefined;
+    let received: { content: Blob; filename: string } | undefined;
     service.exportXlsx(7).subscribe((file) => (received = file));
 
     const request = httpTesting.expectOne('/api/publications/7/xlsx');
@@ -115,7 +113,9 @@ describe('PublicationsService', () => {
     expect(request.request.responseType).toBe('blob');
     const content = new Blob(['xlsx']);
     request.flush(content, {
-      headers: { 'Content-Disposition': 'attachment; filename="EventProxy-2026-11-17-publication-7.xlsx"' },
+      headers: {
+        'Content-Disposition': 'attachment; filename="EventProxy-2026-11-17-publication-7.xlsx"',
+      },
     });
 
     expect(received).toEqual({ content, filename: 'EventProxy-2026-11-17-publication-7.xlsx' });
@@ -190,8 +190,9 @@ describe('PublicationsService', () => {
 
   it('should PUT the content and status on /api/publications/{id}', () => {
     let received: Publication | undefined;
-    service.updatePublication(2, { content: 'Conseil municipal reporté', status: 'VERIFIED' })
-           .subscribe((publication) => (received = publication));
+    service
+      .updatePublication(2, { content: 'Conseil municipal reporté', status: 'VERIFIED' })
+      .subscribe((publication) => (received = publication));
 
     const req = httpTesting.expectOne('/api/publications/2');
     expect(req.request.method).toBe('PUT');

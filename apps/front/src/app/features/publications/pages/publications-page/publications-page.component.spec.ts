@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -16,23 +16,50 @@ import { provideSignedInAs, signInAs } from '../../../../core/auth/auth.testing'
 registerLocaleData(localeFr, 'fr-FR');
 
 const publications: Publication[] = [
-  { id: 1, content: 'Marché de producteurs samedi', status: 'VERIFIED', campaign: { id: 7, name: 'Parcs & Loisirs' }, medias: [] },
+  {
+    id: 1,
+    content: 'Marché de producteurs samedi',
+    status: 'VERIFIED',
+    campaign: { id: 7, name: 'Parcs & Loisirs' },
+    medias: [],
+  },
   { id: 2, content: 'Conseil municipal reporté', status: 'DRAFT', medias: [], campaign: null },
-  { id: 3, content: 'Inscriptions au centre de loisirs', status: 'DRAFT', medias: [], campaign: null },
+  {
+    id: 3,
+    content: 'Inscriptions au centre de loisirs',
+    status: 'DRAFT',
+    medias: [],
+    campaign: null,
+  },
 ];
 
 /** La carte d'indice `index`, pour lire ce que la page lui transmet. */
-function cardAt(fixture: ComponentFixture<PublicationsPageComponent>, index: number): PublicationCardComponent {
-  return fixture.debugElement.queryAll(By.directive(PublicationCardComponent))[index].componentInstance;
+function cardAt(
+  fixture: ComponentFixture<PublicationsPageComponent>,
+  index: number,
+): PublicationCardComponent {
+  return fixture.debugElement.queryAll(By.directive(PublicationCardComponent))[index]
+    .componentInstance;
 }
 
-type CardAction = 'publishOnFacebook' | 'generateXlsx' | 'assignCampaign' | 'schedule' | 'manageMedias' | 'edit' | 'remove';
+type CardAction =
+  | 'publishOnFacebook'
+  | 'generateXlsx'
+  | 'assignCampaign'
+  | 'schedule'
+  | 'manageMedias'
+  | 'edit'
+  | 'remove';
 
 /**
  * Déclenche une action de la carte d'indice `index` comme si elle avait été
  * choisie : le détail des menus de la carte est couvert par son propre spec.
  */
-function emitFrom(fixture: ComponentFixture<PublicationsPageComponent>, index: number, action: CardAction): void {
+function emitFrom(
+  fixture: ComponentFixture<PublicationsPageComponent>,
+  index: number,
+  action: CardAction,
+): void {
   const card = cardAt(fixture, index);
   card[action].emit(card.publication());
   fixture.detectChanges();
@@ -57,7 +84,7 @@ describe('PublicationsPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PublicationsPageComponent],
-      providers: [provideSignedInAs(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideSignedInAs(), provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -67,9 +94,7 @@ describe('PublicationsPageComponent', () => {
   });
 
   /** Crée la page et répond aux deux requêtes émises à l'initialisation. */
-  function render(
-    list: Publication[] = publications,
-  ): ComponentFixture<PublicationsPageComponent> {
+  function render(list: Publication[] = publications): ComponentFixture<PublicationsPageComponent> {
     const fixture = TestBed.createComponent(PublicationsPageComponent);
 
     httpTesting.expectOne('/api/publications').flush(list);
@@ -118,16 +143,11 @@ describe('PublicationsPageComponent', () => {
 
   it('should compute the counters handed over to the filters bar', () => {
     const compiled = render().nativeElement as HTMLElement;
-    const stats = Array.from(compiled.querySelectorAll('.filters-stats li')).map(
-      (item) => item.textContent?.replace(/\s+/g, ' ').trim(),
+    const stats = Array.from(compiled.querySelectorAll('.filters-stats li')).map((item) =>
+      item.textContent?.replace(/\s+/g, ' ').trim(),
     );
 
-    expect(stats).toEqual([
-      'Total : 3',
-      'Vérifiées : 1',
-      'Brouillons : 2',
-      'Dans campagnes : 1',
-    ]);
+    expect(stats).toEqual(['Total : 3', 'Vérifiées : 1', 'Brouillons : 2', 'Dans campagnes : 1']);
   });
 
   it('should filter the cards on the search field', () => {
@@ -237,7 +257,9 @@ describe('PublicationsPageComponent', () => {
 
     // La carte concernée se verrouille le temps de la diffusion.
     expect(cardAt(fixture, 0).publishing()).toBe(true);
-    expect(compiled.querySelector('.action-publishing')?.textContent).toContain('Publication sur Facebook…');
+    expect(compiled.querySelector('.action-publishing')?.textContent).toContain(
+      'Publication sur Facebook…',
+    );
 
     const request = httpTesting.expectOne('/api/publications/1/deliveries');
     expect(request.request.method).toBe('POST');
@@ -267,10 +289,12 @@ describe('PublicationsPageComponent', () => {
 
     emitFrom(fixture, 0, 'publishOnFacebook');
 
-    httpTesting.expectOne('/api/publications/1/deliveries').flush(
-      { message: 'No token available', code: 502 },
-      { status: 502, statusText: 'Bad Gateway' },
-    );
+    httpTesting
+      .expectOne('/api/publications/1/deliveries')
+      .flush(
+        { message: 'No token available', code: 502 },
+        { status: 502, statusText: 'Bad Gateway' },
+      );
     fixture.detectChanges();
 
     httpTesting.expectOne('/api/channels/suspensions').flush([]);
@@ -291,24 +315,35 @@ describe('PublicationsPageComponent', () => {
 
     emitFrom(fixture, 0, 'publishOnFacebook');
 
-    httpTesting.expectOne('/api/publications/1/deliveries').flush(
-      { message: 'Diffusions Facebook suspendues depuis le 16/10/2026 à 14:05 : Confirmez votre identité (Facebook, code 368)', code: 409 },
-      { status: 409, statusText: 'Conflict' },
-    );
-    httpTesting.expectOne('/api/channels/suspensions').flush([
-      { channel: 'FACEBOOK', reason: 'Confirmez votre identité (Facebook, code 368)', suspendedAt: '2026-10-16T14:05:00' },
-    ]);
+    httpTesting
+      .expectOne('/api/publications/1/deliveries')
+      .flush(
+        {
+          message:
+            'Diffusions Facebook suspendues depuis le 16/10/2026 à 14:05 : Confirmez votre identité (Facebook, code 368)',
+          code: 409,
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+    httpTesting
+      .expectOne('/api/channels/suspensions')
+      .flush([
+        {
+          channel: 'FACEBOOK',
+          reason: 'Confirmez votre identité (Facebook, code 368)',
+          suspendedAt: '2026-10-16T14:05:00',
+        },
+      ]);
 
     expect(notifications.notifications()).toEqual([
       expect.objectContaining({
         level: 'error',
-        message: 'La publication n’a pas pu être diffusée sur Facebook : Diffusions Facebook suspendues depuis le '
-          + '16/10/2026 à 14:05 : Confirmez votre identité (Facebook, code 368)',
+        message:
+          'La publication n’a pas pu être diffusée sur Facebook : Diffusions Facebook suspendues depuis le ' +
+          '16/10/2026 à 14:05 : Confirmez votre identité (Facebook, code 368)',
       }),
     ]);
-    expect(suspensions.suspensions()).toEqual([
-      expect.objectContaining({ channel: 'FACEBOOK' }),
-    ]);
+    expect(suspensions.suspensions()).toEqual([expect.objectContaining({ channel: 'FACEBOOK' })]);
   });
 
   it('should not fire a second request while a publication is already in flight', () => {
@@ -330,16 +365,22 @@ describe('PublicationsPageComponent', () => {
   it('should download the EventProxy export of a publication', () => {
     URL.createObjectURL = vi.fn(() => 'blob:export');
     URL.revokeObjectURL = vi.fn();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     const fixture = render();
 
     emitFrom(fixture, 0, 'generateXlsx');
     httpTesting.expectOne('/api/publications/1/xlsx').flush(new Blob(['xlsx']), {
-      headers: { 'Content-Disposition': 'attachment; filename="EventProxy-2026-11-17-publication-1.xlsx"' },
+      headers: {
+        'Content-Disposition': 'attachment; filename="EventProxy-2026-11-17-publication-1.xlsx"',
+      },
     });
 
     expect(click).toHaveBeenCalledTimes(1);
-    expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe('EventProxy-2026-11-17-publication-1.xlsx');
+    expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe(
+      'EventProxy-2026-11-17-publication-1.xlsx',
+    );
     expect(notifications.notifications()).toEqual([]);
     click.mockRestore();
   });
@@ -348,11 +389,15 @@ describe('PublicationsPageComponent', () => {
     const fixture = render();
 
     emitFrom(fixture, 0, 'generateXlsx');
-    httpTesting.expectOne('/api/publications/1/xlsx')
+    httpTesting
+      .expectOne('/api/publications/1/xlsx')
       .flush(new Blob(['{}']), { status: 409, statusText: 'Conflict' });
 
     expect(notifications.notifications()).toEqual([
-      expect.objectContaining({ level: 'error', message: 'Seule une publication vérifiée peut être exportée.' }),
+      expect.objectContaining({
+        level: 'error',
+        message: 'Seule une publication vérifiée peut être exportée.',
+      }),
     ]);
   });
 
@@ -367,7 +412,11 @@ describe('PublicationsPageComponent', () => {
       return { fixture, compiled };
     }
 
-    function chooseAndSubmit(compiled: HTMLElement, fixture: ComponentFixture<PublicationsPageComponent>, value: string) {
+    function chooseAndSubmit(
+      compiled: HTMLElement,
+      fixture: ComponentFixture<PublicationsPageComponent>,
+      value: string,
+    ) {
       const select = compiled.querySelector('#assign-campaign') as HTMLSelectElement;
       select.value = value;
       select.dispatchEvent(new Event('change'));
@@ -381,8 +430,9 @@ describe('PublicationsPageComponent', () => {
       const { compiled } = openModal();
 
       expect(compiled.querySelector('app-assign-campaign-modal')).not.toBeNull();
-      expect(compiled.querySelector('.assign-publication')?.textContent)
-        .toContain('Conseil municipal reporté');
+      expect(compiled.querySelector('.assign-publication')?.textContent).toContain(
+        'Conseil municipal reporté',
+      );
     });
 
     it('should PUT the chosen campaign and refresh the card', () => {
@@ -404,8 +454,9 @@ describe('PublicationsPageComponent', () => {
           message: 'Publication rattachée à « Parcs & Loisirs ».',
         }),
       ]);
-      expect(compiled.querySelectorAll('app-publication-card')[1].textContent)
-        .toContain('Parcs & Loisirs');
+      expect(compiled.querySelectorAll('app-publication-card')[1].textContent).toContain(
+        'Parcs & Loisirs',
+      );
     });
 
     it('should tell the publication was detached', () => {
@@ -413,8 +464,9 @@ describe('PublicationsPageComponent', () => {
 
       chooseAndSubmit(compiled, fixture, 'NONE');
 
-      httpTesting.expectOne('/api/publications/1/campaign')
-                 .flush({ ...publications[0], campaign: null });
+      httpTesting
+        .expectOne('/api/publications/1/campaign')
+        .flush({ ...publications[0], campaign: null });
       fixture.detectChanges();
 
       expect(notifications.notifications()).toEqual([
@@ -430,8 +482,9 @@ describe('PublicationsPageComponent', () => {
 
       chooseAndSubmit(compiled, fixture, '7');
 
-      httpTesting.expectOne('/api/publications/2/campaign')
-                 .flush('boom', { status: 404, statusText: 'Not Found' });
+      httpTesting
+        .expectOne('/api/publications/2/campaign')
+        .flush('boom', { status: 404, statusText: 'Not Found' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-assign-campaign-modal')).not.toBeNull();
@@ -454,7 +507,12 @@ describe('PublicationsPageComponent', () => {
       return { fixture, compiled };
     }
 
-    function fillAndSubmit(fixture: ComponentFixture<PublicationsPageComponent>, compiled: HTMLElement, date: string, time = '') {
+    function fillAndSubmit(
+      fixture: ComponentFixture<PublicationsPageComponent>,
+      compiled: HTMLElement,
+      date: string,
+      time = '',
+    ) {
       const dateInput = compiled.querySelector<HTMLInputElement>('#schedule-date-0')!;
       dateInput.value = date;
       dateInput.dispatchEvent(new Event('input'));
@@ -479,12 +537,16 @@ describe('PublicationsPageComponent', () => {
     it('should open the modal on the publication that was clicked', () => {
       const { compiled } = openModal(0);
 
-      expect(compiled.querySelector('.schedule-publication')?.textContent).toContain('Marché de producteurs samedi');
+      expect(compiled.querySelector('.schedule-publication')?.textContent).toContain(
+        'Marché de producteurs samedi',
+      );
     });
 
     it('should not let a draft be scheduled', () => {
       const fixture = render();
-      const draftCard = (fixture.nativeElement as HTMLElement).querySelectorAll('app-publication-card')[1];
+      const draftCard = (fixture.nativeElement as HTMLElement).querySelectorAll(
+        'app-publication-card',
+      )[1];
 
       // Un brouillon ne propose pas « Diffuser », seulement « Relire et valider ».
       expect(draftCard.querySelector('.action-diffuse')).toBeNull();
@@ -498,7 +560,11 @@ describe('PublicationsPageComponent', () => {
 
       const request = httpTesting.expectOne('/api/occurrences/batch');
       expect(request.request.method).toBe('POST');
-      expect(request.request.body).toEqual({ publicationId: 1, channels: ['FACEBOOK'], slots: [{ date: '2026-10-03' }] });
+      expect(request.request.body).toEqual({
+        publicationId: 1,
+        channels: ['FACEBOOK'],
+        slots: [{ date: '2026-10-03' }],
+      });
 
       request.flush([scheduled]);
       fixture.detectChanges();
@@ -507,7 +573,9 @@ describe('PublicationsPageComponent', () => {
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'success',
-          message: expect.stringMatching(/^Diffusion programmée le samedi 3 octobre à 18:30 — l’heure s’ajustera/),
+          message: expect.stringMatching(
+            /^Diffusion programmée le samedi 3 octobre à 18:30 — l’heure s’ajustera/,
+          ),
         }),
       ]);
     });
@@ -527,7 +595,10 @@ describe('PublicationsPageComponent', () => {
       request.flush([{ ...scheduled, scheduledAt: '2026-10-03T17:45:00', pinned: true }]);
 
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: 'Diffusion programmée le samedi 3 octobre à 17:45.' }),
+        expect.objectContaining({
+          level: 'success',
+          message: 'Diffusion programmée le samedi 3 octobre à 17:45.',
+        }),
       ]);
     });
 
@@ -558,7 +629,9 @@ describe('PublicationsPageComponent', () => {
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'success',
-          message: expect.stringMatching(/^2 diffusions programmées : 11\/11\/2026, 04\/12\/2026 — l’heure s’ajustera/),
+          message: expect.stringMatching(
+            /^2 diffusions programmées : 11\/11\/2026, 04\/12\/2026 — l’heure s’ajustera/,
+          ),
         }),
       ]);
     });
@@ -573,17 +646,20 @@ describe('PublicationsPageComponent', () => {
       second.dispatchEvent(new Event('input'));
       fillAndSubmit(fixture, compiled, '2026-09-25');
 
-      httpTesting.expectOne('/api/occurrences/batch').flush(
-        { message: 'Plus aucune publication possible le 2026-09-25.', code: 400 },
-        { status: 400, statusText: 'Bad Request' },
-      );
+      httpTesting
+        .expectOne('/api/occurrences/batch')
+        .flush(
+          { message: 'Plus aucune publication possible le 2026-09-25.', code: 400 },
+          { status: 400, statusText: 'Bad Request' },
+        );
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-schedule-occurrence-modal')).not.toBeNull();
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'Aucune diffusion n’a été programmée. Plus aucune publication possible le 2026-09-25.',
+          message:
+            'Aucune diffusion n’a été programmée. Plus aucune publication possible le 2026-09-25.',
         }),
       ]);
     });
@@ -593,17 +669,24 @@ describe('PublicationsPageComponent', () => {
 
       fillAndSubmit(fixture, compiled, '2026-09-25');
 
-      httpTesting.expectOne('/api/occurrences/batch').flush(
-        { message: 'Plus aucune publication possible le 2026-09-25 : la fenêtre 15:00–22:00 est passée.', code: 400 },
-        { status: 400, statusText: 'Bad Request' },
-      );
+      httpTesting
+        .expectOne('/api/occurrences/batch')
+        .flush(
+          {
+            message:
+              'Plus aucune publication possible le 2026-09-25 : la fenêtre 15:00–22:00 est passée.',
+            code: 400,
+          },
+          { status: 400, statusText: 'Bad Request' },
+        );
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-schedule-occurrence-modal')).not.toBeNull();
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'La diffusion n’a pas pu être programmée. Plus aucune publication possible le 2026-09-25 : la fenêtre 15:00–22:00 est passée.',
+          message:
+            'La diffusion n’a pas pu être programmée. Plus aucune publication possible le 2026-09-25 : la fenêtre 15:00–22:00 est passée.',
         }),
       ]);
     });
@@ -613,7 +696,9 @@ describe('PublicationsPageComponent', () => {
       function openRepeat() {
         const fixture = TestBed.createComponent(PublicationsPageComponent);
         httpTesting.expectOne('/api/publications').flush(publications);
-        httpTesting.expectOne('/api/campaigns').flush([{ ...campaigns[0], endDate: '2027-03-31T00:00:00' }]);
+        httpTesting
+          .expectOne('/api/campaigns')
+          .flush([{ ...campaigns[0], endDate: '2027-03-31T00:00:00' }]);
         fixture.detectChanges();
         emitFrom(fixture, 0, 'schedule');
         const compiled = fixture.nativeElement as HTMLElement;
@@ -629,13 +714,19 @@ describe('PublicationsPageComponent', () => {
 
         expect(modal.repeat.controls.until.value).toBe('2027-03-31');
         modal.repeat.controls.startDate.setValue('2026-11-23');
-        compiled.querySelector<HTMLButtonElement>('app-schedule-occurrence-modal .primary')!.click();
+        compiled
+          .querySelector<HTMLButtonElement>('app-schedule-occurrence-modal .primary')!
+          .click();
         fixture.detectChanges();
 
         const request = httpTesting.expectOne('/api/occurrence-series');
         expect(request.request.method).toBe('POST');
         expect(request.request.body).toEqual({
-          publicationId: 1, channels: ['FACEBOOK'], rule: 'FREQ=WEEKLY;UNTIL=20270331', startDate: '2026-11-23', time: null,
+          publicationId: 1,
+          channels: ['FACEBOOK'],
+          rule: 'FREQ=WEEKLY;UNTIL=20270331',
+          startDate: '2026-11-23',
+          time: null,
         });
         request.flush({ id: 3, upcoming: 4 });
         fixture.detectChanges();
@@ -645,7 +736,9 @@ describe('PublicationsPageComponent', () => {
           expect.objectContaining({
             level: 'success',
             title: 'Répétition programmée',
-            message: expect.stringContaining('Chaque semaine, à partir du 23/11/2026, heure automatique, jusqu’au 31/03/2027. 4 diffusions déjà programmées'),
+            message: expect.stringContaining(
+              'Chaque semaine, à partir du 23/11/2026, heure automatique, jusqu’au 31/03/2027. 4 diffusions déjà programmées',
+            ),
           }),
         ]);
       });
@@ -654,16 +747,23 @@ describe('PublicationsPageComponent', () => {
         const { fixture, compiled, modal } = openRepeat();
 
         modal.repeat.controls.startDate.setValue('2026-11-23');
-        compiled.querySelector<HTMLButtonElement>('app-schedule-occurrence-modal .primary')!.click();
-        httpTesting.expectOne('/api/occurrence-series').flush(
-          { message: 'Règle de répétition invalide : FREQ manquant.' }, { status: 400, statusText: 'Bad Request' });
+        compiled
+          .querySelector<HTMLButtonElement>('app-schedule-occurrence-modal .primary')!
+          .click();
+        httpTesting
+          .expectOne('/api/occurrence-series')
+          .flush(
+            { message: 'Règle de répétition invalide : FREQ manquant.' },
+            { status: 400, statusText: 'Bad Request' },
+          );
         fixture.detectChanges();
 
         expect(compiled.querySelector('app-schedule-occurrence-modal')).not.toBeNull();
         expect(notifications.notifications()).toEqual([
           expect.objectContaining({
             level: 'error',
-            message: 'La répétition n’a pas pu être programmée. Règle de répétition invalide : FREQ manquant.',
+            message:
+              'La répétition n’a pas pu être programmée. Règle de répétition invalide : FREQ manquant.',
           }),
         ]);
       });
@@ -704,9 +804,9 @@ describe('PublicationsPageComponent', () => {
 
     expect(submit?.querySelector('app-loader')).not.toBeNull();
     expect(submit?.disabled).toBe(true);
-    expect(
-      compiled.querySelector<HTMLButtonElement>('.publication-form-cancel')?.disabled,
-    ).toBe(true);
+    expect(compiled.querySelector<HTMLButtonElement>('.publication-form-cancel')?.disabled).toBe(
+      true,
+    );
 
     httpTesting
       .expectOne('/api/publications')
@@ -839,7 +939,9 @@ describe('PublicationsPageComponent', () => {
 
       const compiled = fixture.nativeElement as HTMLElement;
       expect(compiled.querySelector('app-media-picker-modal')).toBeNull();
-      expect(compiled.querySelector('.media-thumbnail')?.getAttribute('src')).toBe('/api/medias/4/file');
+      expect(compiled.querySelector('.media-thumbnail')?.getAttribute('src')).toBe(
+        '/api/medias/4/file',
+      );
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({ level: 'success', message: 'Visuels enregistrés.' }),
       ]);
@@ -852,24 +954,29 @@ describe('PublicationsPageComponent', () => {
 
       pickFirstAndSave(fixture);
 
-      httpTesting.expectOne('/api/publications/1/medias')
-                 .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+      httpTesting
+        .expectOne('/api/publications/1/medias')
+        .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
-      expect((fixture.nativeElement as HTMLElement).querySelector('app-media-picker-modal')).not.toBeNull();
-      expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'error' }),
-      ]);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('app-media-picker-modal'),
+      ).not.toBeNull();
+      expect(notifications.notifications()).toEqual([expect.objectContaining({ level: 'error' })]);
     });
 
     it('should tell the user when the library cannot be loaded', () => {
       const fixture = open();
-      httpTesting.expectOne('/api/medias?archived=false')
-                 .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+      httpTesting
+        .expectOne('/api/medias?archived=false')
+        .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'error', message: expect.stringContaining('médiathèque') }),
+        expect.objectContaining({
+          level: 'error',
+          message: expect.stringContaining('médiathèque'),
+        }),
       ]);
     });
   });
@@ -885,23 +992,38 @@ describe('PublicationsPageComponent', () => {
       return { fixture, compiled };
     }
 
-    function typeAndSubmit(fixture: ComponentFixture<PublicationsPageComponent>, compiled: HTMLElement, content: string) {
-      const textarea = compiled.querySelector('app-create-publication-modal textarea') as HTMLTextAreaElement;
+    function typeAndSubmit(
+      fixture: ComponentFixture<PublicationsPageComponent>,
+      compiled: HTMLElement,
+      content: string,
+    ) {
+      const textarea = compiled.querySelector(
+        'app-create-publication-modal textarea',
+      ) as HTMLTextAreaElement;
       textarea.value = content;
       textarea.dispatchEvent(new Event('input'));
       fixture.detectChanges();
 
-      compiled.querySelector('app-create-publication-modal form')?.dispatchEvent(new Event('submit'));
+      compiled
+        .querySelector('app-create-publication-modal form')
+        ?.dispatchEvent(new Event('submit'));
       fixture.detectChanges();
     }
 
     it('should open the modal prefilled with the publication that was clicked', () => {
       const { compiled } = openModal();
 
-      expect(compiled.querySelector('#create-publication-title')?.textContent).toContain('Modifier la publication');
-      expect((compiled.querySelector('app-create-publication-modal textarea') as HTMLTextAreaElement).value)
-        .toBe('Conseil municipal reporté');
-      expect((compiled.querySelector('app-create-publication-modal #status') as HTMLInputElement).checked).toBe(false);
+      expect(compiled.querySelector('#create-publication-title')?.textContent).toContain(
+        'Modifier la publication',
+      );
+      expect(
+        (compiled.querySelector('app-create-publication-modal textarea') as HTMLTextAreaElement)
+          .value,
+      ).toBe('Conseil municipal reporté');
+      expect(
+        (compiled.querySelector('app-create-publication-modal #status') as HTMLInputElement)
+          .checked,
+      ).toBe(false);
     });
 
     it('should PUT the new content and refresh the card', () => {
@@ -911,13 +1033,18 @@ describe('PublicationsPageComponent', () => {
 
       const request = httpTesting.expectOne('/api/publications/2');
       expect(request.request.method).toBe('PUT');
-      expect(request.request.body).toEqual({ content: 'Conseil municipal reporté au 12 novembre', status: 'DRAFT' });
+      expect(request.request.body).toEqual({
+        content: 'Conseil municipal reporté au 12 novembre',
+        status: 'DRAFT',
+      });
 
       request.flush({ ...publications[1], content: 'Conseil municipal reporté au 12 novembre' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-create-publication-modal')).toBeNull();
-      expect(compiled.querySelectorAll('app-publication-card')[1].textContent).toContain('au 12 novembre');
+      expect(compiled.querySelectorAll('app-publication-card')[1].textContent).toContain(
+        'au 12 novembre',
+      );
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({ level: 'success', message: 'Publication enregistrée.' }),
       ]);
@@ -927,12 +1054,17 @@ describe('PublicationsPageComponent', () => {
       const { fixture, compiled } = openModal();
 
       typeAndSubmit(fixture, compiled, 'Conseil municipal reporté au 12 novembre');
-      httpTesting.expectOne('/api/publications/2').flush('boom', { status: 500, statusText: 'Server Error' });
+      httpTesting
+        .expectOne('/api/publications/2')
+        .flush('boom', { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(compiled.querySelector('app-create-publication-modal')).not.toBeNull();
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'error', message: 'La publication n’a pas pu être enregistrée.' }),
+        expect.objectContaining({
+          level: 'error',
+          message: 'La publication n’a pas pu être enregistrée.',
+        }),
       ]);
     });
   });
@@ -965,27 +1097,34 @@ describe('PublicationsPageComponent', () => {
       const { fixture, compiled } = confirmDelete();
 
       expect(cardAt(fixture, 1).deleting()).toBe(true);
-      expect(compiled.querySelectorAll('app-publication-card')[1].querySelector('.solid-button-pending')?.textContent)
-        .toContain('Suppression…');
+      expect(
+        compiled.querySelectorAll('app-publication-card')[1].querySelector('.solid-button-pending')
+          ?.textContent,
+      ).toContain('Suppression…');
 
-      httpTesting.expectOne('/api/publications/2').flush(null, { status: 204, statusText: 'No Content' });
+      httpTesting
+        .expectOne('/api/publications/2')
+        .flush(null, { status: 204, statusText: 'No Content' });
       fixture.detectChanges();
     });
 
     it('should keep the card and relay the reason of a 409', () => {
       const { fixture, compiled } = confirmDelete();
 
-      httpTesting.expectOne('/api/publications/2').flush(
-        { message: 'La publication 2 a une diffusion en cours ou imminente.' },
-        { status: 409, statusText: 'Conflict' },
-      );
+      httpTesting
+        .expectOne('/api/publications/2')
+        .flush(
+          { message: 'La publication 2 a une diffusion en cours ou imminente.' },
+          { status: 409, statusText: 'Conflict' },
+        );
       fixture.detectChanges();
 
       expect(compiled.querySelectorAll('app-publication-card').length).toBe(3);
       expect(notifications.notifications()).toEqual([
         expect.objectContaining({
           level: 'error',
-          message: 'La publication n’a pas pu être supprimée. La publication 2 a une diffusion en cours ou imminente.',
+          message:
+            'La publication n’a pas pu être supprimée. La publication 2 a une diffusion en cours ou imminente.',
         }),
       ]);
     });
@@ -1002,11 +1141,23 @@ describe('PublicationsPageComponent', () => {
 
       expect(compiled.querySelector('.publications-create')).toBeNull();
       expect(compiled.querySelectorAll('app-publication-card')).toHaveLength(3);
-      for (const right of ['canEdit', 'canDelete', 'canPublish', 'canSchedule', 'canManageMedias',
-                           'canAssignCampaign'] as const) {
+      for (const right of [
+        'canEdit',
+        'canDelete',
+        'canPublish',
+        'canSchedule',
+        'canManageMedias',
+        'canAssignCampaign',
+      ] as const) {
         expect(cardAt(fixture, 0)[right](), right).toBe(false);
       }
-      for (const selector of ['.action-diffuse', '.action-review', '.action-edit', 'button.campaign', '.media-add']) {
+      for (const selector of [
+        '.action-diffuse',
+        '.action-review',
+        '.action-edit',
+        'button.campaign',
+        '.media-add',
+      ]) {
         expect(compiled.querySelector(selector), selector).toBeNull();
       }
     });
@@ -1018,21 +1169,36 @@ describe('PublicationsPageComponent', () => {
 
       emitFrom(fixture, 0, 'edit');
       fixture.detectChanges();
-      expect(compiled.querySelector('app-create-publication-modal [role="note"]')?.textContent)
-        .toContain('repassera en brouillon');
+      expect(
+        compiled.querySelector('app-create-publication-modal [role="note"]')?.textContent,
+      ).toContain('repassera en brouillon');
       expect(compiled.querySelector('app-create-publication-modal #status')).toBeNull();
 
-      const textarea = compiled.querySelector('app-create-publication-modal textarea') as HTMLTextAreaElement;
+      const textarea = compiled.querySelector(
+        'app-create-publication-modal textarea',
+      ) as HTMLTextAreaElement;
       textarea.value = 'Marché de producteurs dimanche';
       textarea.dispatchEvent(new Event('input'));
-      compiled.querySelector('app-create-publication-modal form')?.dispatchEvent(new Event('submit'));
+      compiled
+        .querySelector('app-create-publication-modal form')
+        ?.dispatchEvent(new Event('submit'));
 
       const request = httpTesting.expectOne('/api/publications/1');
-      expect(request.request.body).toEqual({ content: 'Marché de producteurs dimanche', status: 'VERIFIED' });
-      request.flush({ ...publications[0], content: 'Marché de producteurs dimanche', status: 'DRAFT' });
+      expect(request.request.body).toEqual({
+        content: 'Marché de producteurs dimanche',
+        status: 'VERIFIED',
+      });
+      request.flush({
+        ...publications[0],
+        content: 'Marché de producteurs dimanche',
+        status: 'DRAFT',
+      });
 
       expect(notifications.notifications()).toEqual([
-        expect.objectContaining({ level: 'success', message: expect.stringContaining('repassée en brouillon') }),
+        expect.objectContaining({
+          level: 'success',
+          message: expect.stringContaining('repassée en brouillon'),
+        }),
       ]);
     });
   });

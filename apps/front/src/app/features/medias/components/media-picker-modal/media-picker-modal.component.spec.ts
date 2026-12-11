@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Media } from '../../media.model';
@@ -7,14 +7,14 @@ import { MediaPickerModalComponent } from './media-picker-modal.component';
 function media(id: number, overrides: Partial<Media> = {}): Media {
   return {
     id,
-    title: `Affiche ${ id }`,
-    originalFilename: `affiche-${ id }.png`,
+    title: `Affiche ${id}`,
+    originalFilename: `affiche-${id}.png`,
     contentType: 'image/png',
     sizeBytes: 1024,
     width: 800,
     height: 600,
     altText: null,
-    checksum: `cafe${ id }`,
+    checksum: `cafe${id}`,
     archived: false,
     createdAt: '2026-08-23T10:00:00',
     updatedAt: '2026-08-23T10:00:00',
@@ -49,7 +49,7 @@ describe('MediaPickerModalComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MediaPickerModalComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -57,7 +57,9 @@ describe('MediaPickerModalComponent', () => {
     render([media(1), media(2)]);
 
     expect(items().length).toBe(2);
-    expect(compiled.querySelector('.picker-thumb img')?.getAttribute('src')).toBe('/api/medias/1/file');
+    expect(compiled.querySelector('.picker-thumb img')?.getAttribute('src')).toBe(
+      '/api/medias/1/file',
+    );
   });
 
   it('should leave archived medias out of the choice', () => {
@@ -95,8 +97,9 @@ describe('MediaPickerModalComponent', () => {
     fixture.detectChanges();
 
     // L'ordre est porteur de sens : le premier visuel sert de vignette.
-    expect(Array.from(compiled.querySelectorAll('.picker-rank')).map((r) => r.textContent?.trim()))
-      .toEqual(['1', '2']);
+    expect(
+      Array.from(compiled.querySelectorAll('.picker-rank')).map((r) => r.textContent?.trim()),
+    ).toEqual(['1', '2']);
     expect(compiled.querySelector('.picker-name')?.textContent).toContain('Affiche 3');
     expect(submit()).toEqual([3, 1]);
   });
@@ -104,8 +107,9 @@ describe('MediaPickerModalComponent', () => {
   it('should move a media up and down in the selection', () => {
     render([media(1), media(2)], [1, 2]);
 
-    const down = compiled.querySelectorAll<HTMLButtonElement>('.picker-order li')[0]
-                         .querySelectorAll('button')[1];
+    const down = compiled
+      .querySelectorAll<HTMLButtonElement>('.picker-order li')[0]
+      .querySelectorAll('button')[1];
     down.click();
     fixture.detectChanges();
 
@@ -156,14 +160,18 @@ describe('MediaPickerModalComponent', () => {
   it('should invite the user to the Médiathèque when the library is empty', () => {
     render([]);
 
-    expect(compiled.querySelector('.picker-empty')?.textContent).toContain('Aucun média disponible');
+    expect(compiled.querySelector('.picker-empty')?.textContent).toContain(
+      'Aucun média disponible',
+    );
   });
 
   it('should not submit twice while the first save is in flight', () => {
     render([media(1)], [1], true);
 
     expect(submit()).toBeUndefined();
-    expect((compiled.querySelector('.modal-actions .primary') as HTMLButtonElement).disabled).toBe(true);
+    expect((compiled.querySelector('.modal-actions .primary') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it('should close on the backdrop, on the close button and on Escape', () => {

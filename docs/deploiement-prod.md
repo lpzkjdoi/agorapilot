@@ -11,7 +11,8 @@ develop ──(PR)──► main ──(tag vX.Y.Z)──► deploy-prod.yml
                                           ├─ check   : version X.Y.Z, tag contenu dans main
                                           ├─ build   : images prod-X.Y.Z (badge « X.Y.Z », nginx sans Swagger)
                                           ├─ scan    : Trivy, non bloquant
-                                          └─ deploy  : ⏸ approbation « production », puis SSH sur le VPS
+                                          ├─ deploy  : SSH sur le VPS (environnement « production », sans approbation)
+                                          └─ release : GitHub Release, notes générées
 ```
 
 - **Machine** : le VPS de la préprod (`srv753950`), dans `/opt/agorapilot/prod`.
@@ -33,7 +34,7 @@ develop ──(PR)──► main ──(tag vX.Y.Z)──► deploy-prod.yml
 | | Préproduction | Production |
 |---|---|---|
 | Déclencheur | fusion sur `develop` | tag `vX.Y.Z` sur `main` |
-| Approbation | aucune | environnement GitHub `production` |
+| Approbation | aucune | aucune : le tag suffit (création réservée aux admins) |
 | Compose | `docker-compose.preprod.yaml` | `docker-compose.prod.yaml` |
 | Dossier VPS | `/opt/agorapilot/preprod/repo` | `/opt/agorapilot/prod` |
 | Profil Spring | `preprod` | `prod` |
@@ -73,7 +74,8 @@ Une app distincte de celle de la préprod (cf.
 
 Settings → Environments → **New environment** → `production` :
 
-- **Required reviewers** : Maxime ;
+- **Required reviewers** : aucun (retiré le 2026-12-03 : le tag suffit à
+  déployer) ;
 - **Deployment branches and tags** : règles `v*` (tag) et `main` (branche, pour
   les relances manuelles) ;
 - **Variables** :
@@ -112,8 +114,10 @@ Le contrat complet est dans [`.env.prod.example`](../.env.prod.example).
    git fetch origin && git tag -a v1.0.0 origin/main -m "v1.0.0" && git push origin v1.0.0
    ```
 
-3. Dans l'onglet Actions, le run « Deploy prod » construit et scanne les images,
-   puis attend : **Review deployments → Approve**.
+3. Le run « Deploy prod » construit et scanne les images, puis déploie sur le
+   VPS, **sans approbation** : pousser le tag, c'est mettre en production. Claude
+   ne pose un tag de version que sur demande explicite de Maxime pour cette
+   version.
 4. Le run vérifie que le back répond `UP` sur `127.0.0.1:8081`, puis que
    `https://agorapilot.fr` répond 200 depuis Internet.
 5. Le job « Publier la Release » crée la GitHub Release du tag, avec des notes
@@ -130,7 +134,7 @@ pré-version `-rc.1` par exemple), est refusé dès le job `check`.
 
 Actions → Deploy prod → **Run workflow** (branche `main`), en saisissant la
 version visée, par exemple `1.0.0`. Les images `prod-1.0.0` existant déjà, elles
-sont redéployées telles quelles, sans rebuild, après approbation.
+sont redéployées telles quelles, sans rebuild.
 
 ⚠️ **Les migrations Flyway ne reviennent pas en arrière.** Une version plus
 ancienne démarre sur le schéma de la plus récente. Hibernate en `validate`
@@ -161,6 +165,61 @@ Accès psql sans afficher de secret :
 ```bash
 docker compose -f docker-compose.prod.yaml exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+### Notifications Discord
+
+Les webhooks des salons de prod sont dans les secrets
+`NOTIFICATIONS_DISCORD_{PROGRAMME,ALERTES,ESSAIS}_URL` de l'environnement
+`production` (salons : cf. [`notifications.md`](./notifications.md#salons)).
+Un secret modifié ne sert qu'après un redéploiement : relancer « Deploy prod »
+à la main avec la version en ligne, sans nouveau tag :
+
+```bash
+gh workflow run deploy-prod.yml --ref main -f version=1.0.1
+```
+
+Puis vérifier depuis le VPS, avec la session ouverte comme dans
+[Appeler l'API depuis le VPS](./deploiement-preprod.md#appeler-lapi-depuis-le-vps)
+mais avec `B=http://127.0.0.1:8081` :
+
+```bash
+curl -s -H "$C" $B/admin/notifications/targets
+curl -s -X POST -H "$C" -H "X-XSRF-TOKEN: $XSRF" $B/admin/notifications/test
+```
+
+Chaque carte doit porter `AgoraPilot · prod`.
+
+### Annonce des déploiements
+
+Chaque run « Deploy prod » se termine par le job `notify`, qui poste une carte
+dans `#deploiements` (catégorie PRODUCTION), qu'il ait réussi ou non :
+
+- **titre** : ce qui s'est passé (🚀 nouvelle version, 🎉 première mise en
+  production, 🔁 redéploiement, ⏪ retour arrière, ❌ échec, ⏹️ annulation) ;
+- **passage de version** en gras (`1.9.1 → 1.9.2`) et sa nature (corrective,
+  mineure, majeure). La version précédente est lue dans l'`IMAGE_TAG` du
+  `.env` du VPS avant le déploiement. En cas d'échec, si la production a été
+  touchée ;
+- 📝 **Changelog** : notes de la Release et comparaison des deux tags ;
+- ⚠️ **À regarder** (scan Trivy ou Release ratés, version pourtant en ligne)
+  ou 🧭 **Étapes en échec** ;
+- ⏱️ **Durée** du run ;
+- 🔗 **Liens** : site et run.
+
+Une ligne vide sépare chaque partie : Discord retirant les lignes vides en fin
+de bloc, chacune se termine par un caractère invisible (`SPACER`).
+
+Le webhook est le secret **de dépôt** `DISCORD_DEPLOIEMENTS_URL` (Settings →
+Secrets and variables → Actions), et non un secret de l'environnement
+`production` : le job `notify` doit pouvoir le lire même quand le déploiement
+n'a pas eu lieu (build en échec), sans s'attacher à l'environnement. Sans ce
+secret, la carte est seulement écrite dans le journal du job. Un envoi raté
+laisse un avertissement sans faire échouer le run.
+
+La carte est construite par
+[`deploy-notification.mjs`](../.github/scripts/deploy-notification.mjs),
+testé par `node --test '.github/scripts/*.test.mjs'` (job « Scripts des
+workflows » de la CI des PR).
 
 ## Avant d'ouvrir la production
 

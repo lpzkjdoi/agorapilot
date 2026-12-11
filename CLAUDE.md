@@ -22,6 +22,11 @@ respecter **systématiquement**, sans avoir besoin qu'on me les redemande.
   label de type posé par `pr-labels.yml` (`nouveauté`, `amélioration`,
   `correction`…) et le corriger à la main s'il range mal la PR. Pas de
   `CHANGELOG.md` à tenir (cf. [`docs/gitflow.md`](./docs/gitflow.md#notes-de-version)).
+- **Tag de version = mise en production.** Pousser un tag `vX.Y.Z` déploie en
+  prod sans autre validation. Je ne pose **jamais** de tag de version sans une
+  demande explicite de Maxime **pour cette version précise** (« publie la
+  v1.0.2 ») : une demande de fusion vers `main`, une autre version ou un accord
+  passé ne valent pas autorisation.
 - Le modèle de branches, le cycle de contribution et le versionnage sont décrits
   dans [`docs/gitflow.md`](./docs/gitflow.md).
 
@@ -38,7 +43,7 @@ cd apps/back && mvn -B verify
 C'est ce que vérifie la CI **Back CI** (`.github/workflows/ci.yml`) : les tests
 back doivent passer avant tout push.
 
-### Frontend (`apps/front`) — Angular 20, Vitest — obligatoire
+### Frontend (`apps/front`) — Angular 22, Vitest — obligatoire
 
 Chaque composant du front doit avoir un fichier de test unitaire `*.spec.ts` à
 côté de lui. **Dès qu'un composant est créé ou modifié, son `*.spec.ts` doit être
@@ -92,7 +97,7 @@ fidèlement le design attendu.
 
 - **Backend** `apps/back` : Java 21, Spring Boot 4, Spring Data JPA, Spring Security,
   PostgreSQL (H2 en test), Lombok, springdoc-openapi. Build : Maven (`./mvnw`).
-- **Frontend** `apps/front` : Angular 20 (standalone, signals), TypeScript strict, RxJS.
+- **Frontend** `apps/front` : Angular 22 (standalone, signals, OnPush par défaut), TypeScript strict, RxJS.
 
 ## Domaine métier
 

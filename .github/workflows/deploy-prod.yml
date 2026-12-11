@@ -1,9 +1,10 @@
 # Publication des images de production puis déploiement sur le VPS.
 #
-# Déclenché par un tag SemVer `vX.Y.Z` posé sur `main` (cf. docs/gitflow.md).
-# Le déploiement attend l'approbation manuelle exigée par l'environnement
-# GitHub `production` : les images sont construites et scannées avant, pour que
-# l'approbation porte sur un artefact prêt.
+# Déclenché par un tag SemVer `vX.Y.Z` posé sur `main` (cf. docs/gitflow.md) :
+# **le tag suffit**, sans approbation (relecteur retiré de l'environnement
+# `production` le 2026-12-03, à la demande de Maxime). Seul un admin du dépôt
+# peut créer un tag `v*`, et Claude n'en pose jamais sans une demande explicite
+# de Maxime pour cette version (cf. CLAUDE.md).
 #
 # Une fois la version en ligne, le job `release` publie la GitHub Release du tag,
 # avec des notes générées par GitHub (cf. `.github/release.yml`).
@@ -13,8 +14,9 @@
 # déjà sur GHCR, elles sont réutilisées telles quelles, sans rebuild.
 #
 # Configuration attendue côté GitHub — Settings → Environments → `production`,
-# avec « Required reviewers » et des règles de déploiement limitées aux tags
-# `v*` et à la branche `main` (depuis laquelle on lance les relances manuelles) :
+# sans relecteur obligatoire, et avec des règles de déploiement limitées aux
+# tags `v*` et à la branche `main` (depuis laquelle on lance les relances
+# manuelles) :
 #
 #   Variables : PROD_HOST, POSTGRES_DB, POSTGRES_USER, FACEBOOK_API_VERSION,
 #               FACEBOOK_CLIENT_ID, FACEBOOK_PAGE_ID, TZ, PROD_SSH_HOST,
@@ -23,6 +25,12 @@
 #   Secrets   : POSTGRES_PASSWORD, FACEBOOK_CLIENT_SECRET, SSH_PRIVATE_KEY,
 #               AGORAPILOT_ADMIN_PASSWORD (facultatif),
 #               NOTIFICATIONS_DISCORD_{PROGRAMME,ALERTES,ESSAIS}_URL (facultatifs)
+#
+# Et au niveau du dépôt (Settings → Secrets → Actions, hors environnement, pour
+# que le job `notify` le lise même quand `deploy` n'a pas tourné) :
+#
+#   Secret    : DISCORD_DEPLOIEMENTS_URL (facultatif) — webhook du salon où
+#               chaque run annonce son résultat, cf. docs/deploiement-prod.md
 #
 # Voir docs/deploiement-prod.md.
 
@@ -76,7 +84,7 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -135,7 +143,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.check.outputs.tag }}
 
@@ -251,9 +259,10 @@ jobs:
       url: https://${{ vars.PROD_HOST }}
     # Les variables de l'environnement `production` ne sont lisibles que des jobs
     # qui y sont rattachés : `release` reçoit le domaine par cette sortie, sans
-    # être rattaché lui-même (ce qui redemanderait une approbation).
+    # avoir besoin des secrets de la prod.
     outputs:
       host: ${{ vars.PROD_HOST }}
+      previous: ${{ steps.previous.outputs.version }}
 
     env:
       SSH_HOST: ${{ vars.PROD_SSH_HOST }}
@@ -264,7 +273,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.check.outputs.tag }}
 
@@ -297,6 +306,17 @@ jobs:
             exit 1
           fi
           echo "Connexion SSH établie."
+
+      # Pour la notification : la version qui tournait avant ce run, lue dans
+      # l'`IMAGE_TAG` du `.env` en place (vide au premier déploiement).
+      - name: Relever la version en ligne
+        id: previous
+        run: |
+          set -euo pipefail
+          previous=$(ssh $SSH_OPTS -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" \
+            "sed -n 's/^IMAGE_TAG=prod-//p' '$REMOTE_DIR/.env' 2>/dev/null || true")
+          echo "Version en ligne avant ce run : ${previous:-aucune}"
+          echo "version=$previous" >> "$GITHUB_OUTPUT"
 
       - name: Générer le .env de production
         env:
@@ -475,3 +495,56 @@ jobs:
             --generate-notes
 
           echo "Release publiée : $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Une carte Discord à chaque run, réussi ou non : passage de version, lien
+  # vers les notes de la Release, étapes en échec, durée, liens. Sans le secret
+  # DISCORD_DEPLOIEMENTS_URL, la carte est seulement écrite dans le journal.
+  # Un envoi raté ne fait pas échouer le run (cf. deploy-notification.mjs).
+  notify:
+    name: Prévenir sur Discord
+    needs: [ check, build, scan, deploy, release ]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Récupérer la Release et le début du run
+        id: context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -uo pipefail
+          if [ -n "$TAG" ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url > release.json 2>/dev/null; then
+            echo "Release $TAG trouvée."
+          else
+            echo '{}' > release.json
+          fi
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at 2>/dev/null || true)
+          echo "started=$started" >> "$GITHUB_OUTPUT"
+          # Commit du tag : en relance manuelle, github.sha est la tête de main.
+          sha=$( [ -n "$TAG" ] && gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null || true)
+          echo "sha=${sha:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Envoyer la carte
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOIEMENTS_URL }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          VERSION: ${{ needs.check.outputs.version || inputs.version || github.ref_name }}
+          PREVIOUS_VERSION: ${{ needs.deploy.outputs.previous }}
+          PROD_HOST: ${{ needs.deploy.outputs.host }}
+          DEPLOYED_SHA: ${{ steps.context.outputs.sha }}
+          RUN_STARTED_AT: ${{ steps.context.outputs.started }}
+          RELEASE_JSON: release.json
+        run: node .github/scripts/deploy-notification.mjs

@@ -1,6 +1,6 @@
 package fr.maximechazard.agorapilot.back.publication.dtos.mappers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import fr.maximechazard.agorapilot.back.publication.DeliveryChannel;
 import fr.maximechazard.agorapilot.back.publication.DeliveryStatus;
 import fr.maximechazard.agorapilot.back.publication.Publication;
@@ -79,7 +79,7 @@ class PublicationOccurrenceMapperTest {
 
     @Test
     void serialises_without_recursing_through_the_back_reference() throws Exception {
-        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper objectMapper = new ObjectMapper();
 
         // Sur la version fautive, cet appel partait en récursion infinie.
         String json = objectMapper.writeValueAsString(mapper.toDTO(occurrenceWithOneDelivery()));
@@ -87,7 +87,7 @@ class PublicationOccurrenceMapperTest {
         assertThat(json).doesNotContain("\"occurrence\"");
         assertThat(json).contains("\"occurrenceId\":1");
         // La ré-analyse échouerait sur un JSON tronqué, exactement comme côté front.
-        assertThat(objectMapper.readTree(json).at("/deliveries/0/channel").asText())
+        assertThat(objectMapper.readTree(json).at("/deliveries/0/channel").asString())
                 .isEqualTo("FACEBOOK");
     }
 

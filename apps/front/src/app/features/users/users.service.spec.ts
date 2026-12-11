@@ -1,12 +1,17 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Account } from './user.model';
 import { UsersService } from './users.service';
 
 const camille: Account = {
-  id: 2, username: 'camille', status: 'ACTIVE', permissions: ['publications:read'],
-  lockedUntil: null, lastLoginAt: null, createdAt: '2026-10-24T09:00:00',
+  id: 2,
+  username: 'camille',
+  status: 'ACTIVE',
+  permissions: ['publications:read'],
+  lockedUntil: null,
+  lastLoginAt: null,
+  createdAt: '2026-10-24T09:00:00',
 };
 
 describe('UsersService', () => {
@@ -14,7 +19,9 @@ describe('UsersService', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
+    });
     service = TestBed.inject(UsersService);
     httpTesting = TestBed.inject(HttpTestingController);
   });

@@ -23,7 +23,10 @@ describe('NavbarComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [NavbarComponent],
-      providers: [provideRouter([{ path: 'calendrier', component: EmptyPageComponent }]), { provide: AuthService, useValue: { user, logout, can } }],
+      providers: [
+        provideRouter([{ path: 'calendrier', component: EmptyPageComponent }]),
+        { provide: AuthService, useValue: { user, logout, can } },
+      ],
     }).compileComponents();
   });
 
@@ -32,8 +35,9 @@ describe('NavbarComponent', () => {
     const fixture = TestBed.createComponent(NavbarComponent);
     fixture.detectChanges();
 
-    const names = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[appNavbarButton]'))
-                       .map((button) => button.getAttribute('name'));
+    const names = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[appNavbarButton]'),
+    ).map((button) => button.getAttribute('name'));
     expect(names).toEqual(['Médiathèque']);
   });
 
@@ -53,7 +57,9 @@ describe('NavbarComponent', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.navbar-logout')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.navbar-logout')!
+      .click();
 
     expect(logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/connexion');

@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
@@ -35,10 +35,13 @@ describe('FacebookChannelPageComponent', () => {
     TestBed.configureTestingModule({
       imports: [FacebookChannelPageComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
         { provide: BROWSER_REDIRECT, useValue: redirect },
       ],
     });
@@ -55,8 +58,9 @@ describe('FacebookChannelPageComponent', () => {
   }
 
   function button(compiled: HTMLElement, label: string): HTMLButtonElement | undefined {
-    return Array.from(compiled.querySelectorAll<HTMLButtonElement>('button'))
-      .find((b) => b.textContent?.includes(label));
+    return Array.from(compiled.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes(label),
+    );
   }
 
   it('should describe the connected page and its last check, never the token', () => {
@@ -77,7 +81,9 @@ describe('FacebookChannelPageComponent', () => {
     setUp();
     const { compiled } = render(notYetConnected);
 
-    expect(compiled.querySelector('.channel-none')?.textContent).toContain('Rien ne peut être publié');
+    expect(compiled.querySelector('.channel-none')?.textContent).toContain(
+      'Rien ne peut être publié',
+    );
     expect(button(compiled, 'Connecter la Page Facebook')).toBeDefined();
     expect(button(compiled, 'Contrôler maintenant')).toBeUndefined();
   });
@@ -87,7 +93,8 @@ describe('FacebookChannelPageComponent', () => {
     const { fixture, compiled } = render(notYetConnected);
 
     button(compiled, 'Connecter la Page Facebook')!.click();
-    httpTesting.expectOne({ method: 'POST', url: '/api/channels/facebook/connection' })
+    httpTesting
+      .expectOne({ method: 'POST', url: '/api/channels/facebook/connection' })
       .flush({ authorizationUrl: 'https://www.facebook.com/v25.0/dialog/oauth?state=abc' });
     fixture.detectChanges();
 
@@ -101,12 +108,15 @@ describe('FacebookChannelPageComponent', () => {
     const { fixture, compiled } = render(notYetConnected);
 
     button(compiled, 'Connecter la Page Facebook')!.click();
-    httpTesting.expectOne({ method: 'POST', url: '/api/channels/facebook/connection' })
+    httpTesting
+      .expectOne({ method: 'POST', url: '/api/channels/facebook/connection' })
       .flush({ message: 'Connexion désactivée.' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
 
     expect(redirect).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith('La connexion à Facebook n’a pas pu démarrer. Connexion désactivée.');
+    expect(error).toHaveBeenCalledWith(
+      'La connexion à Facebook n’a pas pu démarrer. Connexion désactivée.',
+    );
     expect(button(compiled, 'Connecter la Page Facebook')?.disabled).toBe(false);
   });
 
@@ -116,10 +126,16 @@ describe('FacebookChannelPageComponent', () => {
     const { fixture, compiled } = render(connected);
 
     button(compiled, 'Contrôler maintenant')!.click();
-    httpTesting.expectOne({ method: 'POST', url: '/api/channels/facebook/connection/check' }).flush({
-      ...connected,
-      connection: { ...connection, lastCheckResult: 'INVALID', lastCheckMessage: 'Le jeton Facebook n’est plus valide.' },
-    });
+    httpTesting
+      .expectOne({ method: 'POST', url: '/api/channels/facebook/connection/check' })
+      .flush({
+        ...connected,
+        connection: {
+          ...connection,
+          lastCheckResult: 'INVALID',
+          lastCheckMessage: 'Le jeton Facebook n’est plus valide.',
+        },
+      });
     httpTesting.expectOne('/api/channels/suspensions').flush([]);
     fixture.detectChanges();
 
@@ -135,8 +151,13 @@ describe('FacebookChannelPageComponent', () => {
     render(connected);
     httpTesting.expectOne('/api/channels/suspensions').flush([]);
 
-    expect(success).toHaveBeenCalledWith('Page Facebook connectée : c’est désormais son jeton qui publie.');
-    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
+    expect(success).toHaveBeenCalledWith(
+      'Page Facebook connectée : c’est désormais son jeton qui publie.',
+    );
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: {}, replaceUrl: true }),
+    );
   });
 
   it('should show the reason of a failed return from Facebook', () => {
@@ -152,10 +173,13 @@ describe('FacebookChannelPageComponent', () => {
   it('should show an error when the status cannot be loaded', () => {
     setUp();
     const fixture = TestBed.createComponent(FacebookChannelPageComponent);
-    httpTesting.expectOne('/api/channels/facebook/connection').flush(null, { status: 500, statusText: 'Server Error' });
+    httpTesting
+      .expectOne('/api/channels/facebook/connection')
+      .flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.channel-error')?.textContent)
-      .toContain('L’état du canal Facebook n’a pas pu être chargé.');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.channel-error')?.textContent,
+    ).toContain('L’état du canal Facebook n’a pas pu être chargé.');
   });
 });

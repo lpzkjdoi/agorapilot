@@ -12,7 +12,7 @@ describe('ChangePasswordPageComponent', () => {
   const user = signal<CurrentUser | null>(null);
   let changePassword: ReturnType<typeof vi.fn<(request: unknown) => Observable<CurrentUser>>>;
   let logout: ReturnType<typeof vi.fn>;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigateByUrl']>>;
 
   beforeEach(async () => {
     user.set({ username: 'camille', status: 'PENDING_PASSWORD', permissions: [] });
@@ -24,7 +24,7 @@ describe('ChangePasswordPageComponent', () => {
       providers: [provideRouter([]), { provide: AuthService, useValue: { user, changePassword, logout } }],
     }).compileComponents();
 
-    navigate = vi.fn().mockResolvedValue(true);
+    navigate = vi.fn<Router['navigateByUrl']>().mockResolvedValue(true);
     TestBed.inject(Router).navigateByUrl = navigate;
   });
 

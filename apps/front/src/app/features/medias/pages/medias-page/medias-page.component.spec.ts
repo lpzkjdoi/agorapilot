@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { HttpEventType, provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationService } from '../../../../core/notifications/notification.service';
@@ -63,7 +63,7 @@ describe('MediasPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MediasPageComponent],
-      providers: [provideSignedInAs(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideSignedInAs(), provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -96,15 +96,17 @@ describe('MediasPageComponent', () => {
   it('should invite the user to upload when the library is empty', () => {
     render([]);
 
-    expect(compiled.querySelector('.medias-placeholder')?.textContent)
-      .toContain('Aucun média pour le moment');
+    expect(compiled.querySelector('.medias-placeholder')?.textContent).toContain(
+      'Aucun média pour le moment',
+    );
   });
 
   it('should show a blocking message when the list cannot be loaded', () => {
     fixture = TestBed.createComponent(MediasPageComponent);
     fixture.detectChanges();
-    httpTesting.expectOne('/api/medias')
-               .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+    httpTesting
+      .expectOne('/api/medias')
+      .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
 
@@ -132,10 +134,7 @@ describe('MediasPageComponent', () => {
 
   it('should upload several files one after the other rather than all at once', () => {
     render([]);
-    drop([
-      fileOfSize(1024, 'image/png', 'une.png'),
-      fileOfSize(1024, 'image/png', 'deux.png'),
-    ]);
+    drop([fileOfSize(1024, 'image/png', 'une.png'), fileOfSize(1024, 'image/png', 'deux.png')]);
 
     // Un seul envoi en vol : le VPS est en 1 vCPU et la progression n'a de sens
     // que pour un fichier à la fois.
@@ -161,7 +160,9 @@ describe('MediasPageComponent', () => {
     request.event({ type: HttpEventType.UploadProgress, loaded: 30, total: 100 });
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.upload-progress-bar')?.getAttribute('aria-valuenow')).toBe('30');
+    expect(compiled.querySelector('.upload-progress-bar')?.getAttribute('aria-valuenow')).toBe(
+      '30',
+    );
 
     request.flush(media({ id: 9 }));
   });
@@ -180,9 +181,12 @@ describe('MediasPageComponent', () => {
     render([]);
     drop([fileOfSize(1024, 'image/png', 'affiche.png')]);
 
-    httpTesting.expectOne('/api/medias')
-               .flush({ message: 'Format non reconnu.', code: 415 },
-                      { status: 415, statusText: 'Unsupported Media Type' });
+    httpTesting
+      .expectOne('/api/medias')
+      .flush(
+        { message: 'Format non reconnu.', code: 415 },
+        { status: 415, statusText: 'Unsupported Media Type' },
+      );
     fixture.detectChanges();
 
     expect(notifications.notifications()).toEqual([
@@ -196,8 +200,9 @@ describe('MediasPageComponent', () => {
     render([]);
     drop([fileOfSize(1024, 'image/png', 'affiche.png')]);
 
-    httpTesting.expectOne('/api/medias')
-               .flush({ message: '…', code: 413 }, { status: 413, statusText: 'Payload Too Large' });
+    httpTesting
+      .expectOne('/api/medias')
+      .flush({ message: '…', code: 413 }, { status: 413, statusText: 'Payload Too Large' });
 
     expect(notifications.notifications()).toEqual([
       expect.objectContaining({ message: expect.stringContaining('taille maximale') }),
@@ -282,8 +287,9 @@ describe('MediasPageComponent', () => {
     fixture.detectChanges();
     danger().click();
 
-    httpTesting.expectOne('/api/medias/1')
-               .flush({ message: '…', code: 409 }, { status: 409, statusText: 'Conflict' });
+    httpTesting
+      .expectOne('/api/medias/1')
+      .flush({ message: '…', code: 409 }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('app-media-card').length).toBe(1);

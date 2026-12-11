@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { FacebookConnectionStatus } from './facebook-channel.model';
@@ -14,7 +14,11 @@ describe('FacebookChannelService', () => {
   beforeEach(() => {
     redirect.mockReset();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: BROWSER_REDIRECT, useValue: redirect }],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        { provide: BROWSER_REDIRECT, useValue: redirect },
+      ],
     });
     service = TestBed.inject(FacebookChannelService);
     httpTesting = TestBed.inject(HttpTestingController);
@@ -57,7 +61,8 @@ describe('FacebookChannelService', () => {
     let failed = false;
     service.connect().subscribe({ error: () => (failed = true) });
 
-    httpTesting.expectOne('/api/channels/facebook/connection')
+    httpTesting
+      .expectOne('/api/channels/facebook/connection')
       .flush({ message: 'désactivée' }, { status: 409, statusText: 'Conflict' });
 
     expect(redirect).not.toHaveBeenCalled();
