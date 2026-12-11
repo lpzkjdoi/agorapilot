@@ -66,8 +66,9 @@ jobs:
             echo "back=$(match '^apps/back/|^\.github/workflows/(ci|pr-checks)\.yml$')"
             echo "front=$(match '^apps/front/|^\.github/workflows/(front-ci|pr-checks)\.yml$')"
             # Images de prod : Dockerfiles, confs nginx, compose de prod, et les
-            # dépendances du back (le JRE minimal en dépend, cf. docker-ci.yml).
-            echo "docker=$(match '^apps/(back|front)/Dockerfile$|^apps/front/docker/|^apps/back/pom\.xml$|^docker-compose\.(prod|preprod)\.yaml$|^\.github/docker-smoke/|^\.github/workflows/(docker-ci|pr-checks)\.yml$')"
+            # dépendances du back (le JRE minimal en dépend, cf. docker-ci.yml), et
+            # ce qui règle le scan Trivy bloquant (`.trivyignore`, deploy-prod.yml).
+            echo "docker=$(match '^apps/(back|front)/Dockerfile$|^apps/front/docker/|^apps/back/pom\.xml$|^docker-compose\.(prod|preprod)\.yaml$|^\.github/docker-smoke/|^\.trivyignore$|^\.github/workflows/(docker-ci|pr-checks|deploy-prod)\.yml$')"
             # Scripts des workflows (classement des PR pour les notes de version).
             echo "scripts=$(match '^\.github/scripts/|^\.github/workflows/(pr-labels|pr-checks)\.yml$')"
           } >> "$GITHUB_OUTPUT"

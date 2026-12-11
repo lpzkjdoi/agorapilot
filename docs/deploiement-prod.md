@@ -10,7 +10,7 @@ ce qui diffère.
 develop ──(PR)──► main ──(tag vX.Y.Z)──► deploy-prod.yml
                                           ├─ check   : version X.Y.Z, tag contenu dans main
                                           ├─ build   : images prod-X.Y.Z (badge « X.Y.Z », nginx sans Swagger)
-                                          ├─ scan    : Trivy, non bloquant
+                                          ├─ scan    : Trivy, bloquant
                                           ├─ deploy  : SSH sur le VPS (environnement « production », sans approbation)
                                           └─ release : GitHub Release, notes générées
 ```
@@ -189,6 +189,30 @@ curl -s -X POST -H "$C" -H "X-XSRF-TOKEN: $XSRF" $B/admin/notifications/test
 
 Chaque carte doit porter `AgoraPilot · prod`.
 
+### Scan Trivy
+
+Les images `prod-X.Y.Z` passent un scan Trivy **bloquant** avant le
+déploiement : une vulnérabilité HIGH ou CRITICAL pour laquelle un correctif
+existe fait échouer le job `scan`, `deploy` est sauté et la version en ligne
+reste en place. La carte Discord le signale (🛡️) et le détail est dans le
+résumé du run.
+
+Le même scan tourne, bloquant aussi, dans **Docker CI** sur chaque PR qui touche
+aux images (Dockerfiles, confs nginx, compose, `pom.xml`, `.trivyignore`) : une
+vulnérabilité apparaît d'ordinaire dans la PR qui l'apporte. Mais la base de
+Trivy évolue : une CVE publiée entre la fusion et le tag bloque quand même le
+déploiement. Dans ce cas :
+
+1. **monter** l'image de base (digest) ou la dépendance en cause, dans une PR
+   vers `develop`, puis publier une nouvelle version ;
+2. ou, si la CVE n'est pas exploitable dans AgoraPilot, la **déclarer** dans
+   [`.trivyignore`](../.trivyignore), avec sa justification et une date de fin
+   (`exp:`), puis publier une nouvelle version.
+
+Un **retour arrière** (relance manuelle du workflow sur une version déjà
+publiée) ne reconstruit rien et ne rescanne donc pas : il n'est jamais bloqué.
+En préprod, le scan reste informatif.
+
 ### Annonce des déploiements
 
 Chaque run « Deploy prod » se termine par le job `notify`, qui poste une carte
@@ -201,8 +225,8 @@ dans `#deploiements` (catégorie PRODUCTION), qu'il ait réussi ou non :
   `.env` du VPS avant le déploiement. En cas d'échec, si la production a été
   touchée ;
 - 📝 **Changelog** : notes de la Release et comparaison des deux tags ;
-- ⚠️ **À regarder** (scan Trivy ou Release ratés, version pourtant en ligne)
-  ou 🧭 **Étapes en échec** ;
+- ⚠️ **À regarder** (Release ratée, version pourtant en ligne)
+  ou 🧭 **Étapes en échec**, avec 🛡️ quand le scan Trivy a bloqué la version ;
 - ⏱️ **Durée** du run ;
 - 🔗 **Liens** : site et run.
 
@@ -226,7 +250,5 @@ workflows » de la CI des PR).
 Hors du périmètre de ce workflow, et suivis dans la roadmap du README :
 
 - sauvegardes de `db-data` et `media-data`, hors du VPS, avec une restauration testée ;
-- fin du durcissement : scan Trivy bloquant (la limite d'échecs de connexion
-  par IP et les en-têtes de sécurité sont en place depuis le 2026-11-18) ;
 - sonde de disponibilité externe ;
 - côté VPS (root) : redémarrage en attente, `PermitRootLogin`, swap.

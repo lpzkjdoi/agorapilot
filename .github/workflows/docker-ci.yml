@@ -11,8 +11,12 @@
 #     confidentialité servie ;
 #   - la base : collation ICU française et tri correct des accents.
 #
+# Les deux images passent aussi le scan Trivy de deploy-prod.yml, bloquant
+# comme lui : une vulnérabilité HIGH/CRITICAL corrigeable apparaît dans la PR
+# qui l'introduit, et non au moment de poser le tag.
+#
 # Appelé par pr-checks.yml quand un Dockerfile, une conf nginx, le compose de
-# prod ou les dépendances du back changent.
+# prod, les dépendances du back ou `.trivyignore` changent.
 
 name: Docker CI
 
@@ -72,6 +76,61 @@ jobs:
               echo "| \`${image%%@*}\` | $(( size / 1000000 )) Mo |"
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Mêmes réglages que deploy-prod.yml. Les deux images sont scannées avant
+      # d'échouer, pour tout voir en une fois.
+      - name: Trivy back
+        id: trivy-back
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: agorapilot-back:smoke
+          format: table
+          output: trivy-back.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+
+      - name: Trivy front
+        id: trivy-front
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: agorapilot-front:smoke
+          format: table
+          output: trivy-front.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+          # La base de vulnérabilités vient d'être téléchargée pour le back.
+          skip-setup-trivy: true
+
+      - name: Résultat du scan
+        env:
+          BACK: ${{ steps.trivy-back.outcome }}
+          FRONT: ${{ steps.trivy-front.outcome }}
+        run: |
+          set -euo pipefail
+          for service in back front; do
+            report="trivy-$service.txt"
+            {
+              echo "## Trivy — $service"
+              echo ''
+              if [ -s "$report" ]; then
+                echo '```'
+                cat "$report"
+                echo '```'
+              else
+                echo "Aucune vulnérabilité HIGH/CRITICAL corrigeable."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [ "$BACK" != success ] || [ "$FRONT" != success ]; then
+            echo "::error::Vulnérabilités HIGH/CRITICAL corrigeables (back : $BACK, front : $FRONT). Monter l'image ou la dépendance en cause, ou, si elle n'est pas exploitable ici, la déclarer dans .trivyignore avec sa justification."
+            exit 1
+          fi
 
       - name: Setup Java (compilation du test du JRE)
         uses: actions/setup-java@v6
