@@ -103,4 +103,5 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-11 | [Montée du front d'Angular 20 à Angular 22](./changelog/2026-12-11-angular-22.md) | _voir PR_ |
 | 2026-12-11 | [Annonce des déploiements en production sur Discord](./changelog/2026-12-11-annonce-deploiements-discord.md) | _voir PR_ |
 | 2026-12-11 | [Carte d'annonce des déploiements plus lisible](./changelog/2026-12-11-carte-deploiement-lisible.md) | _voir PR_ |
+| 2026-12-11 | [Feuille de route remise à jour après la v1.0.2](./changelog/2026-12-11-feuille-de-route-a-jour.md) | _voir PR_ |
 | 2026-12-11 | [Scan Trivy bloquant avant la production](./changelog/2026-12-11-trivy-bloquant.md) | _voir PR_ |
