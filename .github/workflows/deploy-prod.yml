@@ -195,20 +195,29 @@ jobs:
           cache-from: type=gha,scope=prod-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=prod-${{ matrix.service }}
 
-  # Même scan que la préprod, non bloquant pour l'instant : le rendre bloquant
-  # fait partie du durcissement pour une exposition publique (README).
+  # Scan **bloquant** : une vulnérabilité HIGH ou CRITICAL pour laquelle un
+  # correctif existe empêche le déploiement, la production restant sur la
+  # version en ligne. Pour passer outre une CVE non exploitable chez nous, la
+  # déclarer dans `.trivyignore`, avec sa justification et une date de fin.
+  # Une relance manuelle (retour arrière) ne reconstruit rien et ne rescanne
+  # donc pas : on ne bloque jamais un retour à une version déjà en ligne.
   scan:
     name: Scan ${{ matrix.service }}
     needs: [ check, build ]
     if: needs.build.result == 'success'
     runs-on: ubuntu-latest
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
         service: [ back, front ]
 
     steps:
+      - name: Checkout (.trivyignore)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .trivyignore
+          sparse-checkout-cone-mode: false
+
       - name: Connexion à GHCR
         uses: docker/login-action@v3
         with:
@@ -224,7 +233,8 @@ jobs:
           output: trivy-${{ matrix.service }}.txt
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: '0'
+          trivyignores: .trivyignore
+          exit-code: '1'
 
       - name: Publier le rapport dans le résumé du run
         if: always()
@@ -247,12 +257,14 @@ jobs:
 
   deploy:
     name: Déploiement en production
-    needs: [ check, build ]
-    # `build` est sauté quand les images existent déjà (relance manuelle).
+    needs: [ check, build, scan ]
+    # `build`, et donc `scan`, sont sautés quand les images existent déjà
+    # (relance manuelle) ; sinon, les deux scans doivent être passés.
     if: >-
       always()
       && needs.check.result == 'success'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+      && ((needs.build.result == 'success' && needs.scan.result == 'success')
+          || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: production

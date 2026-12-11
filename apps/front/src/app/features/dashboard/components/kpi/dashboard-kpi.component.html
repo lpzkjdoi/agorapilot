@@ -1,4 +1,4 @@
-<div class="kpi-card">
+<div class="kpi-card" [class.kpi-card-clickable]="link()">
   <div class="kpi-card-header">
     <span class="kpi-title">
       {{ title() }}
@@ -10,4 +10,12 @@
   <span class="kpi-value" [class.kpi-value-alert]="alert()">
     {{ value() ?? '–' }}
   </span>
+  @if (link(); as path) {
+    <!-- Lien étendu à toute la carte, par-dessus son contenu. -->
+    <a class="kpi-card-link"
+       [routerLink]="path"
+       [queryParams]="queryParams()"
+       [attr.aria-label]="title() + ' : voir le détail'"
+    ></a>
+  }
 </div>

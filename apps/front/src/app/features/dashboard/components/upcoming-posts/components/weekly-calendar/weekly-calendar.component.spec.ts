@@ -1,6 +1,7 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { WeeklyCalendarComponent } from './weekly-calendar.component';
 
 // Child occurrence cards format dates with the `fr-FR` locale.
@@ -20,6 +21,7 @@ describe('WeeklyCalendarComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WeeklyCalendarComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 

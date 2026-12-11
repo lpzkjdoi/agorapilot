@@ -1,6 +1,7 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { WeeklyOccurrenceCardComponent } from './weekly-occurrence-card.component';
 
 // The template formats the date with the `fr-FR` locale, whose data must be
@@ -11,6 +12,7 @@ describe('WeeklyOccurrenceCardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WeeklyOccurrenceCardComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -65,5 +67,14 @@ describe('WeeklyOccurrenceCardComponent', () => {
 
     const many = createWith(['2026-07-20', 'abc']);
     expect((many.nativeElement as HTMLElement).textContent).toContain('3 posts');
+  });
+
+  it('should open the calendar on its day', () => {
+    const fixture = createWith(['2026-07-20T00:00', 'ab']);
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.occurrence-card') as HTMLAnchorElement;
+
+    expect(fixture.componentInstance.day()).toBe('2026-07-20');
+    expect(link.getAttribute('href')).toBe('/calendrier?jour=2026-07-20');
+    expect(link.getAttribute('aria-label')).toBe('lundi 20 juillet : 2 posts, voir dans le calendrier');
   });
 });

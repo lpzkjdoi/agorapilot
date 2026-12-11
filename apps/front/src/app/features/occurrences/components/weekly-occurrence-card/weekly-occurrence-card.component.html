@@ -1,6 +1,9 @@
-<div
+<a
   class="occurrence-card"
-  [class.has-posts]="hasPosts()">
+  [class.has-posts]="hasPosts()"
+  routerLink="/calendrier"
+  [queryParams]="{ jour: day() }"
+  [attr.aria-label]="(date() | date:'EEEE d MMMM':'':'fr-FR') + ' : ' + numberOfPosts() + ' post' + (numberOfPosts() > 1 ? 's' : '') + ', voir dans le calendrier'">
   <div class="occurrence-date">
     <p class="occurrence-day">
       {{ date() | date:'dd' }}
@@ -13,10 +16,10 @@
     <p class="occurrence-count">
       {{ numberOfPosts() }} post{{ numberOfPosts() > 1 ? 's' : '' }}
     </p>
-    <button class="occurrence-chevron">
+    <span class="occurrence-chevron" aria-hidden="true">
       <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#6a7282">
         <path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z" />
       </svg>
-    </button>
+    </span>
   </div>
-</div>
+</a>
