@@ -19,6 +19,8 @@ depuis.
   - nouvel item **Sonde de disponibilité externe**, retenu pour plus tard :
     workflow GitHub planifié qui interroge le site et l'API et poste dans
     `#alertes`.
+- `README.md`, après la v1.0 : ligne des actions sur les campagnes cochée
+  (clôture, annulation, modification, archivage), faites le 2026-11-10.
 
 ## Vérification
 

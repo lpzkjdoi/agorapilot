@@ -114,7 +114,7 @@ ne rien perdre.
   - fin de la répétition : jamais, à une date (par défaut la fin de la campagne) **ou** après N diffusions
   - diffusions créées à l'avance par un job quotidien, sur un horizon **en jours et en nombre** de diffusions (les deux configurables) ; chaque diffusion garde le lien vers sa série et sa date d'origine, pour qu'une diffusion déplacée ou annulée à la main ne soit pas recréée
   - à prévoir : arrêter la série quand la publication est supprimée ou la campagne clôturée, et la suspendre (avec alerte) quand la publication repasse en brouillon
-- [ ] Campagnes : bouton « Clôturer » côté front (l'endpoint existe), annulation (`CANCELED` existe mais rien ne le pose), modification et archivage
+- [x] Campagnes : boutons « Clôturer », « Annuler la campagne », « Modifier » et « Supprimer » (archivage) sur la page d'une campagne, faits le 2026-11-10 (cf. [changelog](docs/changelog/2026-11-10-campagnes-actions-front.md))
 - [ ] Créneaux de diffusion : imposer un écart minimal entre une diffusion à heure fixe (épinglée) et les diffusions réparties automatiquement — aujourd'hui une épinglée à 17:30 peut côtoyer une automatique à 17:25
 - [ ] Reprendre par glisser-déposer une diffusion en échec vers un autre jour du calendrier
 - [ ] Tableau de bord : rendre cliquables le KPI « Diffusions en échec » (vers les diffusions concernées, ce qui demande un filtre par statut dans le calendrier) et les jours de « Cette semaine », dont le chevron ne mène nulle part
