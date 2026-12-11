@@ -24,6 +24,11 @@ export class OccurrencesService {
     return this.http.get<WeeklyOccurrences>(this.url + "/weekly")
   }
 
+  /** Toutes les diffusions en échec, de la plus récente à la plus ancienne. */
+  getFailed(): Observable<Occurrence[]> {
+    return this.http.get<Occurrence[]>(this.url + "/failed");
+  }
+
   /** Occurrences de `[from, to)` (dates ISO), dans l'ordre chronologique. */
   getBetween(from: string, to: string): Observable<Occurrence[]> {
     const params = new HttpParams().set('from', from).set('to', to);

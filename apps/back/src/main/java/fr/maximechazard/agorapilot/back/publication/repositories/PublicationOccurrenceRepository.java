@@ -27,6 +27,8 @@ public interface PublicationOccurrenceRepository extends JpaRepository<Publicati
 
     long countByStatus(PublicationOccurrenceStatus status);
 
+    List<PublicationOccurrence> findAllByStatusOrderByScheduledAtDesc(PublicationOccurrenceStatus status);
+
     List<PublicationOccurrence> findAllBySeriesAndStatus(OccurrenceSeries series, PublicationOccurrenceStatus status);
 
     /** Les diffusions de la série encore programmées après {@code from}. */

@@ -494,4 +494,29 @@ class PublicationOccurrenceServiceTest {
             assertThat(week.get(today.atStartOfDay().toString())).isEmpty();
         }
     }
+
+    @Nested
+    class Failed {
+
+        @Test
+        void lists_every_failed_occurrence_most_recent_first() {
+            PublicationOccurrence older = new PublicationOccurrence();
+            older.setId(1L);
+            older.setScheduledAt(NOW.minusDays(3));
+            older.setStatus(PublicationOccurrenceStatus.FAILED);
+            older.setPublication(publication());
+            PublicationOccurrence recent = new PublicationOccurrence();
+            recent.setId(2L);
+            recent.setScheduledAt(NOW.minusHours(2));
+            recent.setStatus(PublicationOccurrenceStatus.FAILED);
+            recent.setPublication(publication());
+            when(publicationOccurrenceRepository.findAllByStatusOrderByScheduledAtDesc(PublicationOccurrenceStatus.FAILED))
+                    .thenReturn(List.of(recent, older));
+
+            List<PublicationOccurrenceDTO> failed = service.findFailed();
+
+            assertThat(failed).extracting(PublicationOccurrenceDTO::id).containsExactly(2L, 1L);
+            assertThat(failed).allSatisfy(dto -> assertThat(dto.status()).isEqualTo(PublicationOccurrenceStatus.FAILED));
+        }
+    }
 }

@@ -480,6 +480,19 @@ public class PublicationOccurrenceService {
                 .toList();
     }
 
+    /**
+     * Toutes les diffusions en échec, en attente d'une reprise, de la plus
+     * récente à la plus ancienne : celles que compte le tableau de bord.
+     */
+    @Transactional(readOnly = true)
+    public List<PublicationOccurrenceDTO> findFailed() {
+        return publicationOccurrenceRepository
+                .findAllByStatusOrderByScheduledAtDesc(PublicationOccurrenceStatus.FAILED)
+                .stream()
+                .map(publicationOccurrenceMapper::toDTO)
+                .toList();
+    }
+
     /** Les occurrences de {@code [from, to)}, dans l'ordre chronologique. */
     @Transactional(readOnly = true)
     public List<PublicationOccurrenceDTO> findBetween(LocalDate from, LocalDate to) {

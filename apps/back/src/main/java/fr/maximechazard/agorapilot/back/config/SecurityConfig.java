@@ -114,7 +114,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.DELETE, "/api/publications/*").hasAuthority(PUBLICATIONS_DELETE.code())
             .requestMatchers(HttpMethod.POST, "/api/publications/*/deliveries").hasAuthority(PUBLICATIONS_PUBLISH.code())
 
-            .requestMatchers(HttpMethod.GET, "/api/occurrences", "/api/occurrences/weekly").hasAuthority(PUBLICATIONS_READ.code())
+            .requestMatchers(HttpMethod.GET, "/api/occurrences", "/api/occurrences/weekly", "/api/occurrences/failed").hasAuthority(PUBLICATIONS_READ.code())
             .requestMatchers(HttpMethod.GET, "/api/occurrence-series").hasAuthority(PUBLICATIONS_READ.code())
             .requestMatchers(HttpMethod.POST, "/api/occurrence-series").hasAuthority(OCCURRENCES_SCHEDULE.code())
             .requestMatchers(HttpMethod.DELETE, "/api/occurrence-series/*").hasAuthority(OCCURRENCES_SCHEDULE.code())
