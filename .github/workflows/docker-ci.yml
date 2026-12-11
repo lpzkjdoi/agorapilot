@@ -127,7 +127,11 @@ jobs:
               fi
             } >> "$GITHUB_STEP_SUMMARY"
             # Aussi dans le journal, lisible sans ouvrir le résumé (gh run view --log).
-            [ -s "$report" ] && { echo "::group::Trivy — $service"; cat "$report"; echo '::endgroup::'; }
+            if [ -s "$report" ]; then
+              echo "::group::Trivy — $service"
+              cat "$report"
+              echo '::endgroup::'
+            fi
           done
           if [ "$BACK" != success ] || [ "$FRONT" != success ]; then
             echo "::error::Vulnérabilités HIGH/CRITICAL corrigeables (back : $BACK, front : $FRONT). Monter l'image ou la dépendance en cause, ou, si elle n'est pas exploitable ici, la déclarer dans .trivyignore avec sa justification."
