@@ -7,6 +7,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { Occurrence } from '../../../occurrences/occurrence.model';
 import { OCCURRENCE_DRAG_TYPE } from '../../calendar.utils';
@@ -59,6 +60,8 @@ describe('CalendarPageComponent', () => {
   let notifications: NotificationService;
   let fixture: ComponentFixture<CalendarPageComponent>;
   let element: HTMLElement;
+  /** Paramètres d'URL de la page, lus à sa création. */
+  let queryParams: Record<string, string>;
 
   function expectMonth(from: string, to: string): TestRequest {
     return httpTesting.expectOne(
@@ -92,10 +95,24 @@ describe('CalendarPageComponent', () => {
   beforeEach(async () => {
     // Seule `Date` est figée : les requêtes simulées restent synchrones.
     vi.useFakeTimers({ now: new Date(2026, 9, 10, 12, 0), toFake: ['Date'] });
+    queryParams = {};
 
     await TestBed.configureTestingModule({
       imports: [CalendarPageComponent],
-      providers: [provideSignedInAs(), provideHttpClient(withXhr()), provideHttpClientTesting()],
+      providers: [
+        provideSignedInAs(),
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            get snapshot() {
+              return { queryParamMap: convertToParamMap(queryParams) };
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -478,6 +495,145 @@ describe('CalendarPageComponent', () => {
       reloadWith(october);
 
       expect(element.querySelector('app-retry-occurrence-modal')).toBeNull();
+    });
+  });
+
+  describe('arrivée depuis le tableau de bord', () => {
+    const failedDecember = occurrence(7, '2026-12-03T18:00:00', {
+      status: 'FAILED',
+      deliveries: [{ id: 70, channel: 'FACEBOOK', status: 'FAILED', errorMessage: 'Jeton expiré' }],
+    });
+    const failedOctober = occurrence(4, '2026-10-08T17:05:00', {
+      status: 'FAILED',
+      deliveries: [{ id: 40, channel: 'FACEBOOK', status: 'FAILED', errorMessage: 'Jeton expiré' }],
+    });
+    const failedOctoberAgain = occurrence(5, '2026-10-08T19:40:00', {
+      status: 'FAILED',
+      deliveries: [{ id: 50, channel: 'FACEBOOK', status: 'FAILED', errorMessage: 'Jeton expiré' }],
+    });
+
+    function withQuery(params: Record<string, string>): void {
+      queryParams = params;
+    }
+
+    function create(): void {
+      fixture = TestBed.createComponent(CalendarPageComponent);
+      element = fixture.nativeElement as HTMLElement;
+    }
+
+    function filterDays(): string[] {
+      return Array.from(element.querySelectorAll('.calendar-filter-day')).map(
+        (button) => button.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    }
+
+    it('should open the month and the day given by « jour »', () => {
+      withQuery({ jour: '2026-11-17' });
+      create();
+      expectMonth('2026-11-01', '2026-12-01').flush([occurrence(9, '2026-11-17T18:00:00')]);
+      fixture.detectChanges();
+
+      expect(element.querySelector('h1')?.textContent).toContain('Novembre 2026');
+      expect(element.querySelector('app-calendar-day-panel')).not.toBeNull();
+      expect(element.querySelector('app-calendar-day-panel')?.textContent).toContain('Publication 9');
+    });
+
+    it('should ignore an invalid « jour »', () => {
+      withQuery({ jour: '2026-02-31' });
+      render();
+
+      expect(element.querySelector('h1')?.textContent).toContain('Octobre 2026');
+      expect(element.querySelector('app-calendar-day-panel')).toBeNull();
+    });
+
+    it('should open the failure filter on the month of the latest failure', () => {
+      withQuery({ filtre: 'echecs' });
+      create();
+      httpTesting.expectOne('/api/occurrences/failed').flush([failedDecember, failedOctoberAgain, failedOctober]);
+      expectMonth('2026-12-01', '2027-01-01').flush([failedDecember, occurrence(8, '2026-12-03T10:00:00')]);
+      fixture.detectChanges();
+
+      expect(element.querySelector('h1')?.textContent).toContain('Décembre 2026');
+      expect(element.querySelector('.calendar-filter-count')?.textContent?.trim()).toBe('3');
+      expect(filterDays()).toEqual(['jeu. 3 déc. 2026', 'jeu. 8 oct. 2026 × 2']);
+      // Seules les diffusions en échec restent dans la grille.
+      expect(element.querySelectorAll('app-calendar-occurrence-chip')).toHaveLength(1);
+    });
+
+    it('should jump to a failure day from the filter', () => {
+      withQuery({ filtre: 'echecs' });
+      create();
+      httpTesting.expectOne('/api/occurrences/failed').flush([failedDecember, failedOctober]);
+      expectMonth('2026-12-01', '2027-01-01').flush([failedDecember]);
+      fixture.detectChanges();
+
+      element.querySelectorAll<HTMLButtonElement>('.calendar-filter-day')[1].click();
+      fixture.detectChanges();
+      reloadWith([...october, failedOctober]);
+
+      expect(element.querySelector('h1')?.textContent).toContain('Octobre 2026');
+      expect(element.querySelector('.calendar-filter-day-active')?.textContent).toContain('8 oct.');
+      expect(element.querySelector('app-calendar-day-panel .day-panel-retry')).not.toBeNull();
+    });
+
+    it('should say when nothing has failed', () => {
+      withQuery({ filtre: 'echecs' });
+      create();
+      httpTesting.expectOne('/api/occurrences/failed').flush([]);
+      reloadWith(october);
+
+      expect(element.querySelector('.calendar-filter-empty')?.textContent).toContain('Aucune diffusion en échec');
+      expect(element.querySelectorAll('app-calendar-occurrence-chip')).toHaveLength(0);
+    });
+
+    it('should show everything again and drop the filter from the URL', () => {
+      withQuery({ filtre: 'echecs' });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      create();
+      httpTesting.expectOne('/api/occurrences/failed').flush([failedOctober]);
+      reloadWith([...october, failedOctober]);
+
+      element.querySelector<HTMLButtonElement>('.calendar-filter-clear')!.click();
+      fixture.detectChanges();
+
+      expect(element.querySelector('.calendar-filter')).toBeNull();
+      expect(element.querySelectorAll('app-calendar-occurrence-chip')).toHaveLength(4);
+      expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { filtre: null } }));
+    });
+
+    it('should refresh the failure list after a retry', () => {
+      withQuery({ filtre: 'echecs', jour: '2026-10-08' });
+      create();
+      expectMonth('2026-10-01', '2026-11-01').flush([...october, failedOctober]);
+      httpTesting.expectOne('/api/occurrences/failed').flush([failedOctober]);
+      fixture.detectChanges();
+
+      element.querySelector<HTMLButtonElement>('.day-panel-retry')!.click();
+      fixture.detectChanges();
+      element.querySelector<HTMLButtonElement>('app-retry-occurrence-modal .primary')!.click();
+      fixture.detectChanges();
+      httpTesting.expectOne('/api/occurrences/4/retry').flush(occurrence(4, '2026-10-10T18:30:00'));
+      reloadWith(october);
+      httpTesting.expectOne('/api/occurrences/failed').flush([]);
+      fixture.detectChanges();
+
+      expect(element.querySelector('.calendar-filter-empty')).not.toBeNull();
+    });
+
+    it('should warn when the failure list cannot be loaded', () => {
+      withQuery({ filtre: 'echecs' });
+      create();
+      httpTesting
+        .expectOne('/api/occurrences/failed')
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      reloadWith(october);
+
+      expect(notifications.notifications()).toEqual([
+        expect.objectContaining({
+          level: 'error',
+          message: 'La liste des diffusions en échec n’a pas pu être chargée.',
+        }),
+      ]);
     });
   });
 });

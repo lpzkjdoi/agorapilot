@@ -117,7 +117,7 @@ ne rien perdre.
 - [x] Campagnes : boutons « Clôturer », « Annuler la campagne », « Modifier » et « Supprimer » (archivage) sur la page d'une campagne, faits le 2026-11-10 (cf. [changelog](docs/changelog/2026-11-10-campagnes-actions-front.md))
 - [ ] Créneaux de diffusion : imposer un écart minimal entre une diffusion à heure fixe (épinglée) et les diffusions réparties automatiquement — aujourd'hui une épinglée à 17:30 peut côtoyer une automatique à 17:25
 - [ ] Reprendre par glisser-déposer une diffusion en échec vers un autre jour du calendrier
-- [ ] Tableau de bord : rendre cliquables le KPI « Diffusions en échec » (vers les diffusions concernées, ce qui demande un filtre par statut dans le calendrier) et les jours de « Cette semaine », dont le chevron ne mène nulle part
+- [x] Tableau de bord : KPI « Diffusions en échec » cliquable, vers le calendrier filtré sur les échecs (`?filtre=echecs`, liste des jours concernés tous mois confondus), et jours de « Cette semaine » cliquables, vers ce jour dans le calendrier (`?jour=`), faits le 2026-12-11 (cf. [changelog](docs/changelog/2026-12-11-tableau-de-bord-cliquable.md))
 - [ ] Restaurer une publication supprimée qui a été archivée pour son historique (aucune interface aujourd'hui)
 - [ ] Journal de sécurité : filtres (type, compte, période) et pagination — la page Comptes n'en montre que les 50 derniers événements
 - [ ] Médiathèque : prévenir avant l'envoi quand plus de 10 photos sont rattachées (plafond de l'API Graph ; l'excédent est aujourd'hui écarté en silence)

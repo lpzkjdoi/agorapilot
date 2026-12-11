@@ -136,6 +136,15 @@ describe('DashboardPageComponent', () => {
     expect(compiled.querySelectorAll('.kpi-value-alert').length).toBe(1);
   });
 
+  it('should lead from the failure KPI to the calendar filtered on failures, and only from it', () => {
+    response$ = EMPTY;
+    const fixture = TestBed.createComponent(DashboardPageComponent);
+    fixture.detectChanges();
+
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-kpi a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/calendrier?filtre=echecs']);
+  });
+
   it('should not flag failures when there is none', () => {
     response$ = EMPTY;
     summary$ = of({ ...summary, failedOccurrences: 0 });

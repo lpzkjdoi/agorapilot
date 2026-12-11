@@ -77,6 +77,17 @@ describe('OccurrencesService', () => {
     expect((error as HttpErrorResponse).status).toBe(500);
   });
 
+  it('should GET the failed occurrences on /api/occurrences/failed', () => {
+    let received: unknown;
+    service.getFailed().subscribe((occurrences) => (received = occurrences));
+
+    const request = httpTesting.expectOne('/api/occurrences/failed');
+    expect(request.request.method).toBe('GET');
+    request.flush([]);
+
+    expect(received).toEqual([]);
+  });
+
   it('should GET /api/occurrences with the requested range', () => {
     let received: unknown;
     service

@@ -30,6 +30,43 @@
     </p>
   </div>
 
+  @if (failedOnly()) {
+    <section class="calendar-filter" aria-label="Filtre des diffusions en échec">
+      <div class="calendar-filter-header">
+        <p>
+          <strong>Diffusions en échec</strong>
+          @if (failedList(); as list) {
+            <span class="calendar-filter-count">{{ list.length }}</span>
+          }
+          — seules celles-ci apparaissent dans le calendrier.
+        </p>
+        <button type="button" class="calendar-filter-clear" (click)="showAll()">Tout afficher</button>
+      </div>
+      @if (failedList(); as list) {
+        @if (list.length === 0) {
+          <p class="calendar-filter-empty">Aucune diffusion en échec.</p>
+        } @else {
+          <ul class="calendar-filter-days">
+            @for (day of failedDays(); track day.date) {
+              <li>
+                <button type="button"
+                        class="calendar-filter-day"
+                        [class.calendar-filter-day-active]="day.date === selectedDay()"
+                        (click)="goToDay(day.date)"
+                >
+                  {{ day.date | date: 'EEE d MMM y' : undefined : 'fr-FR' }}
+                  @if (day.count > 1) {
+                    <span class="calendar-filter-day-count">× {{ day.count }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+
   @if (error(); as message) {
     <p class="calendar-error" role="alert">{{ message }}</p>
   } @else if (loading()) {
