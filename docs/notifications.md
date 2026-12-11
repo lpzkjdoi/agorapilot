@@ -26,6 +26,9 @@ Un seul serveur Discord, lu par Maxime seul (décision du 2026-12-11) :
   de `#alertes` réglées sur « Tous les messages » ;
 - catégorie **PRÉPROD**, en sourdine : `#alertes-preprod` et
   `#programme-preprod` ;
+- `#deploiements`, dans **PRODUCTION** : une carte par run « Deploy prod »,
+  envoyée par GitHub Actions et non par le back (cf. [runbook de
+  production](./deploiement-prod.md#annonce-des-déploiements)) ;
 - `#essais-notifications`, hors catégorie, partagé : son webhook est le même
   dans les deux environnements, le nom de l'environnement dans la carte suffit.
 

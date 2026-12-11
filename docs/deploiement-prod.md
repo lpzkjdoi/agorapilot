@@ -189,6 +189,34 @@ curl -s -X POST -H "$C" -H "X-XSRF-TOKEN: $XSRF" $B/admin/notifications/test
 
 Chaque carte doit porter `AgoraPilot · prod`.
 
+### Annonce des déploiements
+
+Chaque run « Deploy prod » se termine par le job `notify`, qui poste une carte
+dans `#deploiements` (catégorie PRODUCTION), qu'il ait réussi ou non :
+
+- titre : 🚀 nouvelle version, 🔁 redéploiement, ⏪ retour arrière,
+  ❌ échec, ⏹️ annulation ;
+- passage de version (`1.9.1 → 1.9.2`) et nature (corrective, mineure,
+  majeure). La version précédente est lue dans l'`IMAGE_TAG` du `.env` du VPS
+  avant le déploiement ;
+- lien vers les notes de la Release et vers la comparaison des deux tags,
+  avec le résumé des PR par rubrique ;
+- déclencheur (tag ou relance manuelle), durée, images construites ou
+  réutilisées, étapes en échec (un scan Trivy ou une Release en échec est
+  signalé même si la version est en ligne), liens vers le site et le run.
+
+Le webhook est le secret **de dépôt** `DISCORD_DEPLOIEMENTS_URL` (Settings →
+Secrets and variables → Actions), et non un secret de l'environnement
+`production` : le job `notify` doit pouvoir le lire même quand le déploiement
+n'a pas eu lieu (build en échec), sans s'attacher à l'environnement. Sans ce
+secret, la carte est seulement écrite dans le journal du job. Un envoi raté
+laisse un avertissement sans faire échouer le run.
+
+La carte est construite par
+[`deploy-notification.mjs`](../.github/scripts/deploy-notification.mjs),
+testé par `node --test '.github/scripts/*.test.mjs'` (job « Scripts des
+workflows » de la CI des PR).
+
 ## Avant d'ouvrir la production
 
 Hors du périmètre de ce workflow, et suivis dans la roadmap du README :
