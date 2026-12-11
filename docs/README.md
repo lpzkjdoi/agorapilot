@@ -98,3 +98,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-03 | [Politique de confidentialité pour l'app Meta](./changelog/2026-12-03-politique-confidentialite.md) | _voir PR_ |
 | 2026-12-03 | [Un ruleset par branche : `main` sans exigence de branche à jour](./changelog/2026-12-03-ruleset-main.md) | _voir PR_ |
 | 2026-12-03 | [Mise en production au tag, sans approbation](./changelog/2026-12-03-deploiement-sans-approbation.md) | _voir PR_ |
+| 2026-12-11 | [Notifications Discord branchées sur la production](./changelog/2026-12-11-notifications-discord-prod.md) | _voir PR_ |

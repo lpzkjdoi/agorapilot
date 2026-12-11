@@ -166,6 +166,29 @@ Accès psql sans afficher de secret :
 docker compose -f docker-compose.prod.yaml exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
+### Notifications Discord
+
+Les webhooks des salons de prod sont dans les secrets
+`NOTIFICATIONS_DISCORD_{PROGRAMME,ALERTES,ESSAIS}_URL` de l'environnement
+`production` (salons : cf. [`notifications.md`](./notifications.md#salons)).
+Un secret modifié ne sert qu'après un redéploiement : relancer « Deploy prod »
+à la main avec la version en ligne, sans nouveau tag :
+
+```bash
+gh workflow run deploy-prod.yml --ref main -f version=1.0.1
+```
+
+Puis vérifier depuis le VPS, avec la session ouverte comme dans
+[Appeler l'API depuis le VPS](./deploiement-preprod.md#appeler-lapi-depuis-le-vps)
+mais avec `B=http://127.0.0.1:8081` :
+
+```bash
+curl -s -H "$C" $B/admin/notifications/targets
+curl -s -X POST -H "$C" -H "X-XSRF-TOKEN: $XSRF" $B/admin/notifications/test
+```
+
+Chaque carte doit porter `AgoraPilot · prod`.
+
 ## Avant d'ouvrir la production
 
 Hors du périmètre de ce workflow, et suivis dans la roadmap du README :
