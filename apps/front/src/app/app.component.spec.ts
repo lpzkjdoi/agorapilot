@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -16,9 +16,12 @@ describe('AppComponent', () => {
       imports: [AppComponent],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { active, user: signal(null), logout: vi.fn(), can: () => true } },
+        {
+          provide: AuthService,
+          useValue: { active, user: signal(null), logout: vi.fn(), can: () => true },
+        },
       ],
     }).compileComponents();
   });

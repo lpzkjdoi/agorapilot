@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -16,7 +16,8 @@ registerLocaleData(localeFr, 'fr-FR');
 
 const facebook: ChannelSuspension = {
   channel: 'FACEBOOK',
-  reason: 'Confirmez votre identité avant de pouvoir publier au nom de cette Page. (Facebook, code 368)',
+  reason:
+    'Confirmez votre identité avant de pouvoir publier au nom de cette Page. (Facebook, code 368)',
   suspendedAt: '2026-10-16T14:05:00',
 };
 
@@ -29,7 +30,12 @@ describe('ChannelSuspensionBannerComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [ChannelSuspensionBannerComponent],
-      providers: [provideSignedInAs(), provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideSignedInAs(),
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -42,7 +48,9 @@ describe('ChannelSuspensionBannerComponent', () => {
   });
 
   /** Crée le bandeau et répond à la première lecture des suspensions. */
-  function render(suspensions: ChannelSuspension[]): ComponentFixture<ChannelSuspensionBannerComponent> {
+  function render(
+    suspensions: ChannelSuspension[],
+  ): ComponentFixture<ChannelSuspensionBannerComponent> {
     const fixture = TestBed.createComponent(ChannelSuspensionBannerComponent);
     vi.advanceTimersByTime(0);
     httpTesting.expectOne('/api/channels/suspensions').flush(suspensions);
@@ -64,13 +72,17 @@ describe('ChannelSuspensionBannerComponent', () => {
       'Diffusions Facebook suspendues depuis le vendredi 16 octobre à 14:05',
     );
     expect(compiled.querySelector('.suspension-reason')?.textContent).toBe(facebook.reason);
-    expect(compiled.querySelector('.suspension-hint')?.textContent).toContain('Réglez le problème sur Facebook');
+    expect(compiled.querySelector('.suspension-hint')?.textContent).toContain(
+      'Réglez le problème sur Facebook',
+    );
   });
 
   it('should link to the channel page to reconnect Facebook', () => {
     const compiled = render([facebook]).nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('.suspension-reconnect')?.getAttribute('href')).toBe('/canal-facebook');
+    expect(compiled.querySelector('.suspension-reconnect')?.getAttribute('href')).toBe(
+      '/canal-facebook',
+    );
   });
 
   it('should poll the back, a suspension happening during a scheduler run', () => {
@@ -80,7 +92,9 @@ describe('ChannelSuspensionBannerComponent', () => {
     httpTesting.expectOne('/api/channels/suspensions').flush([facebook]);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.suspension-banner')).not.toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.suspension-banner'),
+    ).not.toBeNull();
   });
 
   it('should keep the last known state when a refresh fails, without notifying', () => {
@@ -92,7 +106,9 @@ describe('ChannelSuspensionBannerComponent', () => {
       .flush(null, { status: 0, statusText: 'Unknown Error' });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.suspension-banner')).not.toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.suspension-banner'),
+    ).not.toBeNull();
     expect(notifications.notifications()).toEqual([]);
   });
 
@@ -104,7 +120,9 @@ describe('ChannelSuspensionBannerComponent', () => {
     fixture.detectChanges();
     expect(compiled.querySelector<HTMLButtonElement>('.suspension-lift')?.disabled).toBe(true);
 
-    httpTesting.expectOne({ method: 'DELETE', url: '/api/channels/FACEBOOK/suspension' }).flush(null);
+    httpTesting
+      .expectOne({ method: 'DELETE', url: '/api/channels/FACEBOOK/suspension' })
+      .flush(null);
     fixture.detectChanges();
 
     expect(compiled.querySelector('.suspension-banner')).toBeNull();
@@ -123,7 +141,10 @@ describe('ChannelSuspensionBannerComponent', () => {
     compiled.querySelector<HTMLButtonElement>('.suspension-lift')?.click();
     httpTesting
       .expectOne('/api/channels/FACEBOOK/suspension')
-      .flush({ message: 'Base injoignable.', code: 500 }, { status: 500, statusText: 'Server Error' });
+      .flush(
+        { message: 'Base injoignable.', code: 500 },
+        { status: 500, statusText: 'Server Error' },
+      );
     fixture.detectChanges();
 
     expect(compiled.querySelector('.suspension-banner')).not.toBeNull();

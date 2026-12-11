@@ -8,7 +8,7 @@ import { LoginPageComponent } from './login-page.component';
 
 describe('LoginPageComponent', () => {
   let login: ReturnType<typeof vi.fn<(request: unknown) => Observable<CurrentUser>>>;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigateByUrl']>>;
   let redirect: string | null;
 
   beforeEach(async () => {
@@ -27,7 +27,7 @@ describe('LoginPageComponent', () => {
       ],
     }).compileComponents();
 
-    navigate = vi.fn().mockResolvedValue(true);
+    navigate = vi.fn<Router['navigateByUrl']>().mockResolvedValue(true);
     TestBed.inject(Router).navigateByUrl = navigate;
   });
 

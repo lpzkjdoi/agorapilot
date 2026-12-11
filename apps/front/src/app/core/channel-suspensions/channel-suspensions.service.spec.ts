@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ChannelSuspension } from './channel-suspension.model';
@@ -16,7 +16,7 @@ describe('ChannelSuspensionsService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
     service = TestBed.inject(ChannelSuspensionsService);
     httpTesting = TestBed.inject(HttpTestingController);
@@ -43,7 +43,9 @@ describe('ChannelSuspensionsService', () => {
     httpTesting.expectOne('/api/channels/suspensions').flush([facebook]);
 
     service.lift('FACEBOOK').subscribe();
-    httpTesting.expectOne({ method: 'DELETE', url: '/api/channels/FACEBOOK/suspension' }).flush(null);
+    httpTesting
+      .expectOne({ method: 'DELETE', url: '/api/channels/FACEBOOK/suspension' })
+      .flush(null);
 
     expect(service.suspensions()).toEqual([]);
   });

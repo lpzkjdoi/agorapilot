@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Media } from '../../media.model';
@@ -40,7 +40,7 @@ describe('MediaCardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MediaCardComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -56,13 +56,19 @@ describe('MediaCardComponent', () => {
   });
 
   it('should use the alt text as the image description', () => {
-    expect(render().querySelector('img')?.getAttribute('alt')).toBe('Affiche officielle de la fête');
+    expect(render().querySelector('img')?.getAttribute('alt')).toBe(
+      'Affiche officielle de la fête',
+    );
   });
 
   it('should leave the alt empty when no alt text was entered', () => {
     // Sans description saisie, la vignette n'apporte rien qu'un lecteur d'écran
     // puisse annoncer : un alt vide la lui fait ignorer.
-    expect(render(media({ altText: null })).querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(
+      render(media({ altText: null }))
+        .querySelector('img')
+        ?.getAttribute('alt'),
+    ).toBe('');
   });
 
   it('should show an icon instead of a thumbnail for a PDF', () => {
@@ -81,8 +87,11 @@ describe('MediaCardComponent', () => {
   });
 
   it('should fall back to the filename when there is no title', () => {
-    expect(render(media({ title: null })).querySelector('.media-title')?.textContent?.trim())
-      .toBe('affiche.png');
+    expect(
+      render(media({ title: null }))
+        .querySelector('.media-title')
+        ?.textContent?.trim(),
+    ).toBe('affiche.png');
   });
 
   it('should omit the dimensions when they are unknown', () => {
@@ -161,15 +170,17 @@ describe('MediaCardComponent', () => {
     fixture.componentRef.setInput('media', media());
     fixture.componentRef.setInput('canEdit', false);
     fixture.detectChanges();
-    let labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.media-actions button'))
-                      .map((button) => button.textContent?.trim());
+    let labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.media-actions button'),
+    ).map((button) => button.textContent?.trim());
     expect(labels).toEqual(['Supprimer']);
 
     fixture.componentRef.setInput('canEdit', true);
     fixture.componentRef.setInput('canDelete', false);
     fixture.detectChanges();
-    labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.media-actions button'))
-                  .map((button) => button.textContent?.trim());
+    labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.media-actions button'),
+    ).map((button) => button.textContent?.trim());
     expect(labels).toEqual(['Modifier', 'Archiver']);
   });
 });

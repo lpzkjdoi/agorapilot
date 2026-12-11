@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
 describe('authInterceptor', () => {
   let http: HttpClient;
   let httpTesting: HttpTestingController;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigate']>>;
   let notifications: NotificationService;
   const user = signal<CurrentUser | null>(null);
   const forget = vi.fn();
@@ -23,7 +23,7 @@ describe('authInterceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { user, forget } },
       ],
@@ -32,7 +32,7 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     httpTesting = TestBed.inject(HttpTestingController);
     notifications = TestBed.inject(NotificationService);
-    navigate = vi.fn().mockResolvedValue(true);
+    navigate = vi.fn<Router['navigate']>().mockResolvedValue(true);
     TestBed.inject(Router).navigate = navigate;
   });
 
@@ -70,7 +70,10 @@ describe('authInterceptor', () => {
     fail('POST', '/api/publications', 403);
 
     expect(notifications.notifications()).toEqual([
-      expect.objectContaining({ level: 'error', message: 'Vous n’avez pas le droit d’effectuer cette action.' }),
+      expect.objectContaining({
+        level: 'error',
+        message: 'Vous n’avez pas le droit d’effectuer cette action.',
+      }),
     ]);
   });
 
@@ -83,7 +86,9 @@ describe('authInterceptor', () => {
   it('should still hand the error to the caller', () => {
     let status = 0;
     http.post('/api/publications', {}).subscribe({ error: (err) => (status = err.status) });
-    httpTesting.expectOne('/api/publications').flush(null, { status: 403, statusText: 'Forbidden' });
+    httpTesting
+      .expectOne('/api/publications')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
 
     expect(status).toBe(403);
   });

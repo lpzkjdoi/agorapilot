@@ -100,3 +100,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-03 | [Mise en production au tag, sans approbation](./changelog/2026-12-03-deploiement-sans-approbation.md) | _voir PR_ |
 | 2026-12-11 | [Notifications Discord branchées sur la production](./changelog/2026-12-11-notifications-discord-prod.md) | _voir PR_ |
 | 2026-12-11 | [Passage en Live de l'app Meta de production](./changelog/2026-12-11-app-meta-live.md) | _voir PR_ |
+| 2026-12-11 | [Montée du front d'Angular 20 à Angular 22](./changelog/2026-12-11-angular-22.md) | _voir PR_ |
