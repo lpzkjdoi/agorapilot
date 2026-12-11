@@ -415,6 +415,41 @@ describe('CalendarPageComponent', () => {
       fixture.detectChanges();
     }
 
+    it('should open the retry modal on the day a failed occurrence is dropped', () => {
+      render([...october, failed]);
+
+      drop(cell(14), 4);
+      fixture.detectChanges();
+
+      httpTesting.expectNone('/api/occurrences/4/retry');
+      expect(element.querySelector('.retry-reason')?.textContent).toContain(REFUSAL);
+      expect(element.querySelector<HTMLInputElement>('#retry-date')?.value).toBe('2026-10-14');
+
+      submit();
+
+      const request = httpTesting.expectOne('/api/occurrences/4/retry');
+      expect(request.request.body).toEqual({ date: '2026-10-14', time: null });
+      request.flush(occurrence(4, '2026-10-14T18:30:00'));
+      reloadWith(october);
+
+      expect(element.querySelector('app-retry-occurrence-modal')).toBeNull();
+    });
+
+    it('should propose today again when the retry is opened from the day panel after a drop', () => {
+      render([...october, failed]);
+      drop(cell(14), 4);
+      fixture.detectChanges();
+      element.querySelector<HTMLButtonElement>('app-retry-occurrence-modal .secondary')!.click();
+      fixture.detectChanges();
+
+      cell(8).querySelector<HTMLButtonElement>('.month-day')!.click();
+      fixture.detectChanges();
+      cell(8).querySelector<HTMLButtonElement>('.day-panel-retry')!.click();
+      fixture.detectChanges();
+
+      expect(element.querySelector<HTMLInputElement>('#retry-date')?.value).toBe('2026-10-10');
+    });
+
     it('should hand over to the retry modal, reason included', () => {
       openRetry();
 

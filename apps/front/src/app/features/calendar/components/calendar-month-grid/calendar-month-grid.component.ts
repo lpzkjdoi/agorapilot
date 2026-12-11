@@ -107,8 +107,9 @@ export class CalendarMonthGridComponent {
     return this.occurrencesByDay().get(day.date) ?? [];
   }
 
+  /** Une diffusion en échec se glisse aussi : la déposer sur un jour la reprend ce jour-là. */
   protected movable(occurrence: Occurrence): boolean {
-    return this.canSchedule() && isModifiable(occurrence, this.now());
+    return this.canSchedule() && (occurrence.status === 'FAILED' || isModifiable(occurrence, this.now()));
   }
 
   protected select(day: CalendarDay, event?: Event): void {

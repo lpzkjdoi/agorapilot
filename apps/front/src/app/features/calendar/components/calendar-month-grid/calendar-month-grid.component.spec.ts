@@ -177,6 +177,15 @@ describe('CalendarMonthGridComponent', () => {
     expect(chips[1].getAttribute('draggable')).toBeNull();
   });
 
+  it('should let a failed occurrence be dragged, to retry it elsewhere', () => {
+    host.byDay = new Map([
+      ['2026-10-08', [occurrence(4, '2026-10-08T17:05:00', { status: 'FAILED' })]],
+    ]);
+    fixture.detectChanges();
+
+    expect(cell(8).querySelector('app-calendar-occurrence-chip')?.getAttribute('draggable')).toBe('true');
+  });
+
   it('should let nothing be dragged without the right to schedule', () => {
     host.canSchedule = false;
     host.byDay = new Map([['2026-10-12', [occurrence(1, '2026-10-12T16:00:00')]]]);

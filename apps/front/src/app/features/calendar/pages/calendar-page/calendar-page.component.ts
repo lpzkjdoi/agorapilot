@@ -83,6 +83,8 @@ export class CalendarPageComponent {
   protected readonly editing = signal<Occurrence | null>(null);
   /** Diffusion en échec ouverte dans la modale de reprise. */
   protected readonly retrying = signal<Occurrence | null>(null);
+  /** Jour où la diffusion en échec a été déposée : la modale de reprise le propose. */
+  protected readonly retryDate = signal<string | null>(null);
   /** Diffusion dont la modification est en vol. */
   protected readonly busyId = signal<number | null>(null);
 
@@ -135,13 +137,28 @@ export class CalendarPageComponent {
 
   protected openRetry(occurrence: Occurrence): void {
     this.selectedDay.set(null);
+    this.retryDate.set(null);
     this.retrying.set(occurrence);
   }
 
   protected onMoved({ occurrenceId, date }: OccurrenceMove): void {
     const occurrence = this.occurrences().find((candidate) => candidate.id === occurrenceId);
 
-    if (!occurrence || date === scheduledDay(occurrence)) {
+    if (!occurrence) {
+      return;
+    }
+
+    // Reprendre peut publier deux fois (échec survenu après la mise en ligne) :
+    // le dépôt ouvre la modale de reprise sur ce jour, avec sa mise en garde,
+    // au lieu de reprendre aussitôt.
+    if (occurrence.status === 'FAILED') {
+      this.selectedDay.set(null);
+      this.retryDate.set(date);
+      this.retrying.set(occurrence);
+      return;
+    }
+
+    if (date === scheduledDay(occurrence)) {
       return;
     }
 

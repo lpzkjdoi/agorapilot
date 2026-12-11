@@ -25,8 +25,8 @@
     <span class="calendar-legend-item"><span class="calendar-dot calendar-dot-facebook"></span>Facebook</span>
     <span class="calendar-legend-item"><span class="calendar-dot calendar-dot-intramuros"></span>Intramuros</span>
     <p class="calendar-hint">
-      Glissez une diffusion vers un autre jour pour la déplacer ; cliquez sur un jour pour fixer
-      l’heure, annuler, ou reprendre une diffusion en échec.
+      Glissez une diffusion vers un autre jour pour la déplacer, ou une diffusion en échec pour la
+      reprendre ce jour-là ; cliquez sur un jour pour fixer l’heure, annuler ou reprendre.
     </p>
   </div>
 
@@ -79,6 +79,7 @@
 @if (retrying(); as occurrence) {
   <app-retry-occurrence-modal
     [occurrence]="occurrence"
+    [date]="retryDate()"
     [saving]="busyId() === occurrence.id"
     (closed)="retrying.set(null)"
     (retried)="retry($event)"
