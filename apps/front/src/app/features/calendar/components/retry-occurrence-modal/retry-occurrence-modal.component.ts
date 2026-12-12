@@ -4,6 +4,7 @@ import {
   Component,
   HostListener,
   input,
+  OnInit,
   output,
 } from '@angular/core';
 import {
@@ -21,7 +22,8 @@ import { RescheduleIntent } from "../edit-occurrence-modal/edit-occurrence-modal
  * Reprendre une diffusion en échec : choisir le jour, et éventuellement l'heure,
  * où ses canaux en échec repartiront.
  *
- * Aujourd'hui par défaut : on reprend en général une fois la cause réglée. Le
+ * Aujourd'hui par défaut (ou le jour où on l'a déposée dans le calendrier) :
+ * on reprend en général une fois la cause réglée. Le
  * motif est rappelé, avec une mise en garde : certains échecs (coupure réseau,
  * diffusion interrompue) surviennent après la mise en ligne, et reprendre
  * publierait alors deux fois.
@@ -34,8 +36,11 @@ import { RescheduleIntent } from "../edit-occurrence-modal/edit-occurrence-modal
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RetryOccurrenceModalComponent {
+export class RetryOccurrenceModalComponent implements OnInit {
   readonly occurrence = input.required<Occurrence>();
+
+  /** Jour proposé (`2026-10-14`), quand la diffusion a été déposée sur un jour du calendrier. */
+  readonly date = input<string | null>(null);
 
   /** Vrai tant que la reprise est en vol. */
   readonly saving = input(false);
@@ -50,6 +55,14 @@ export class RetryOccurrenceModalComponent {
     date: new FormControl(this.minDate, { nonNullable: true, validators: [Validators.required] }),
     time: new FormControl('', { nonNullable: true }),
   });
+
+  ngOnInit(): void {
+    const date = this.date();
+
+    if (date) {
+      this.form.controls.date.setValue(date);
+    }
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {

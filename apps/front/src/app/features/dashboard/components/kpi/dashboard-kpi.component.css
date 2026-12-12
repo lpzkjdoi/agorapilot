@@ -1,4 +1,5 @@
 .kpi-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -43,4 +44,19 @@
 
 .kpi-value-alert {
   color: #B91C1C;
+}
+
+.kpi-card-clickable:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.kpi-card-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.kpi-card-link:focus-visible {
+  outline: 2px solid var(--color-brand-blue);
+  outline-offset: 2px;
 }

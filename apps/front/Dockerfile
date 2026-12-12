@@ -27,6 +27,11 @@ RUN npm run build -- --configuration production
 # healthcheck vient de busybox, toujours présent.
 FROM nginx:1.30.7-alpine3.24-slim@sha256:8c950211a641ec5b23f265450517001f6bcca533666120ebe36cb4cff3d00a55
 
+# Correctifs de sécurité d'Alpine (busybox, OpenSSL…), publiés bien avant une
+# nouvelle image de base épinglée : sans eux, le scan Trivy, bloquant avant la
+# production, refuse l'image.
+RUN apk upgrade --no-cache
+
 # Conf nginx propre à l'environnement : `docker/nginx.conf` (préproduction, avec
 # le proxy Swagger) par défaut, `docker/nginx.prod.conf` pour la production.
 ARG NGINX_CONF=docker/nginx.conf

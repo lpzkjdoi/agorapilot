@@ -35,6 +35,12 @@ public class PublicationOccurrenceController {
         return new ResponseEntity<>(publicationOccurrenceService.getWeeklyOccurrences(), HttpStatus.OK);
     }
 
+    /** Diffusions en échec, de la plus récente à la plus ancienne. */
+    @GetMapping("/failed")
+    public ResponseEntity<List<PublicationOccurrenceDTO>> findFailed() {
+        return ResponseEntity.ok(publicationOccurrenceService.findFailed());
+    }
+
     /**
      * Occurrences de {@code [from, to)} — le calendrier du mois, typiquement.
      * Avec {@code campaignId}, seulement celles des publications de cette

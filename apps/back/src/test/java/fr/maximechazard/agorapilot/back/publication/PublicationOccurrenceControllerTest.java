@@ -285,6 +285,21 @@ class PublicationOccurrenceControllerTest {
     }
 
     @Nested
+    class Failed {
+
+        @Test
+        void lists_the_failed_occurrences() throws Exception {
+            when(publicationOccurrenceService.findFailed())
+                    .thenReturn(List.of(occurrence(PublicationOccurrenceStatus.FAILED, DeliveryStatus.FAILED)));
+
+            mockMvc.perform(get("/api/occurrences/failed"))
+                   .andExpect(status().isOk())
+                   .andExpect(jsonPath("$[0].id").value(1))
+                   .andExpect(jsonPath("$[0].status").value("FAILED"));
+        }
+    }
+
+    @Nested
     class Range {
 
         @Test

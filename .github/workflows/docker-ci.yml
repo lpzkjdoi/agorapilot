@@ -4,15 +4,20 @@
 # Les images de base sont réduites au strict nécessaire (JRE assemblé par jlink
 # sur Alpine nu, nginx `slim`, Postgres Alpine) : ce qui manquerait ne se voit
 # pas toujours au démarrage. On vérifie donc aussi, de bout en bout :
-#   - le back : santé, connexion avec jeton CSRF, dépôt d'une image (ImageIO) ;
+#   - le back : santé, connexion avec jeton CSRF, dépôt d'une image (ImageIO),
+#     utilisateur applicatif en 100:101, propriétaire des volumes existants ;
 #   - le JRE : traitement d'image headless, locale française, fuseau, encodage,
 #     TLS sortant (.github/docker-smoke/RuntimeSmoke.java) ;
 #   - le front : SPA servie, API proxifiée par nginx, politique de
 #     confidentialité servie ;
 #   - la base : collation ICU française et tri correct des accents.
 #
+# Les deux images passent aussi le scan Trivy de deploy-prod.yml, bloquant
+# comme lui : une vulnérabilité HIGH/CRITICAL corrigeable apparaît dans la PR
+# qui l'introduit, et non au moment de poser le tag.
+#
 # Appelé par pr-checks.yml quand un Dockerfile, une conf nginx, le compose de
-# prod ou les dépendances du back changent.
+# prod, les dépendances du back ou `.trivyignore` changent.
 
 name: Docker CI
 
@@ -73,6 +78,67 @@ jobs:
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Mêmes réglages que deploy-prod.yml. Les deux images sont scannées avant
+      # d'échouer, pour tout voir en une fois.
+      - name: Trivy back
+        id: trivy-back
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: agorapilot-back:smoke
+          format: table
+          output: trivy-back.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+
+      - name: Trivy front
+        id: trivy-front
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: agorapilot-front:smoke
+          format: table
+          output: trivy-front.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+          # La base de vulnérabilités vient d'être téléchargée pour le back.
+          skip-setup-trivy: true
+
+      - name: Résultat du scan
+        env:
+          BACK: ${{ steps.trivy-back.outcome }}
+          FRONT: ${{ steps.trivy-front.outcome }}
+        run: |
+          set -euo pipefail
+          for service in back front; do
+            report="trivy-$service.txt"
+            {
+              echo "## Trivy — $service"
+              echo ''
+              if [ -s "$report" ]; then
+                echo '```'
+                cat "$report"
+                echo '```'
+              else
+                echo "Aucune vulnérabilité HIGH/CRITICAL corrigeable."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            # Aussi dans le journal, lisible sans ouvrir le résumé (gh run view --log).
+            if [ -s "$report" ]; then
+              echo "::group::Trivy — $service"
+              cat "$report"
+              echo '::endgroup::'
+            fi
+          done
+          if [ "$BACK" != success ] || [ "$FRONT" != success ]; then
+            echo "::error::Vulnérabilités HIGH/CRITICAL corrigeables (back : $BACK, front : $FRONT). Monter l'image ou la dépendance en cause, ou, si elle n'est pas exploitable ici, la déclarer dans .trivyignore avec sa justification."
+            exit 1
+          fi
+
       - name: Setup Java (compilation du test du JRE)
         uses: actions/setup-java@v6
         with:
@@ -90,6 +156,16 @@ jobs:
             -v "$PWD/smoke-classes:/smoke:ro" agorapilot-back:smoke \
             -Djava.awt.headless=true -cp /smoke RuntimeSmoke
           docker run --rm --entrypoint java agorapilot-back:smoke --list-modules
+
+      # Les volumes de médias existants appartiennent à 100:101 : un autre
+      # identifiant laisse le back sans écriture sur la médiathèque, et il
+      # refuse de démarrer (incident du 2026-12-11 en préprod).
+      - name: Utilisateur applicatif (UID/GID des volumes)
+        run: |
+          set -euo pipefail
+          ids=$(docker run --rm --entrypoint sh agorapilot-back:smoke -c 'echo "$(id -u):$(id -g)"')
+          echo "agorapilot = $ids"
+          test "$ids" = "100:101"
 
       - name: Démarrer le stack de prod
         run: |

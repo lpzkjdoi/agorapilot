@@ -65,12 +65,26 @@ RUN set -eux; \
 # même version d'Alpine que l'image JDK qui a produit le runtime (musl).
 FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
+# UID 100 / GID 101 fixés : ce sont ceux qu'`adduser -S` attribuait jusqu'à la
+# v1.0.2, et à qui appartiennent les volumes de médias déjà créés en préprod et
+# en prod (Docker ne recopie les permissions de l'image que dans un volume
+# vide). Sans les fixer, ils dépendent des comptes système déjà présents : le
+# correctif busybox tiré par `apk upgrade` crée `klogd` (100:101), ce qui
+# décalait agorapilot en 101:102 et privait le back d'écriture sur la
+# médiathèque. Créé avant `apk upgrade`, qui attribue ensuite à klogd le premier
+# identifiant libre. Docker CI vérifie ces valeurs.
+RUN addgroup -S -g 101 agorapilot && adduser -S -u 100 -G agorapilot agorapilot
+
 # tzdata est requis pour que TZ soit réellement pris en compte sur Alpine : le
 # contrôle quotidien du jeton Facebook (cron "0 0 7 * * *") et la fenêtre de
 # publication sont exprimés sans zone explicite, à l'heure du conteneur.
 # Rien d'autre : ni polices (aucun texte n'est dessiné dans les images), ni
 # certificats système (la JVM a son propre magasin, lib/security/cacerts).
-RUN apk add --no-cache tzdata
+#
+# `apk upgrade` : les correctifs de sécurité d'Alpine (busybox, OpenSSL…)
+# arrivent bien avant une nouvelle image de base épinglée ; sans eux, le scan
+# Trivy, bloquant avant la production, refuse l'image.
+RUN apk upgrade --no-cache && apk add --no-cache tzdata
 
 ENV TZ=Europe/Paris \
     # Encodage des noms de fichiers et des sorties : sans locale, Java retombe
@@ -81,7 +95,6 @@ ENV TZ=Europe/Paris \
 
 COPY --from=jre /jre/runtime /opt/java
 
-RUN addgroup -S agorapilot && adduser -S -G agorapilot agorapilot
 
 # Point de montage du volume des médias. Il doit exister et appartenir à
 # l'utilisateur applicatif AVANT le `USER` : Docker recopie les permissions du

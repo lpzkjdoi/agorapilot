@@ -28,10 +28,11 @@ describe('RetryOccurrenceModalComponent', () => {
   let element: HTMLElement;
   let emitted: RescheduleIntent[];
 
-  function render(value: Occurrence, saving = false): void {
+  function render(value: Occurrence, saving = false, date: string | null = null): void {
     fixture = TestBed.createComponent(RetryOccurrenceModalComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('occurrence', value);
+    fixture.componentRef.setInput('date', date);
     fixture.componentRef.setInput('saving', saving);
     fixture.detectChanges();
     element = fixture.nativeElement as HTMLElement;
@@ -61,6 +62,12 @@ describe('RetryOccurrenceModalComponent', () => {
     render(failed());
 
     expect(component.form.getRawValue()).toEqual({ date: toIsoDate(new Date()), time: '' });
+  });
+
+  it('should propose the day the occurrence was dropped on', () => {
+    render(failed(), false, '2026-09-30');
+
+    expect(component.form.getRawValue()).toEqual({ date: '2026-09-30', time: '' });
   });
 
   it('should retry on the chosen day with an automatic time', () => {
