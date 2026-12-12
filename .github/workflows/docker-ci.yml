@@ -4,7 +4,8 @@
 # Les images de base sont réduites au strict nécessaire (JRE assemblé par jlink
 # sur Alpine nu, nginx `slim`, Postgres Alpine) : ce qui manquerait ne se voit
 # pas toujours au démarrage. On vérifie donc aussi, de bout en bout :
-#   - le back : santé, connexion avec jeton CSRF, dépôt d'une image (ImageIO) ;
+#   - le back : santé, connexion avec jeton CSRF, dépôt d'une image (ImageIO),
+#     utilisateur applicatif en 100:101, propriétaire des volumes existants ;
 #   - le JRE : traitement d'image headless, locale française, fuseau, encodage,
 #     TLS sortant (.github/docker-smoke/RuntimeSmoke.java) ;
 #   - le front : SPA servie, API proxifiée par nginx, politique de
@@ -155,6 +156,16 @@ jobs:
             -v "$PWD/smoke-classes:/smoke:ro" agorapilot-back:smoke \
             -Djava.awt.headless=true -cp /smoke RuntimeSmoke
           docker run --rm --entrypoint java agorapilot-back:smoke --list-modules
+
+      # Les volumes de médias existants appartiennent à 100:101 : un autre
+      # identifiant laisse le back sans écriture sur la médiathèque, et il
+      # refuse de démarrer (incident du 2026-12-11 en préprod).
+      - name: Utilisateur applicatif (UID/GID des volumes)
+        run: |
+          set -euo pipefail
+          ids=$(docker run --rm --entrypoint sh agorapilot-back:smoke -c 'echo "$(id -u):$(id -g)"')
+          echo "agorapilot = $ids"
+          test "$ids" = "100:101"
 
       - name: Démarrer le stack de prod
         run: |
