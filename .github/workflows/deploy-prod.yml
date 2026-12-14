@@ -184,7 +184,7 @@ jobs:
       # Cache séparé de la préprod : les deux images front diffèrent (badge,
       # conf nginx), le partager ferait s'écraser les couches à chaque build.
       - name: Build & push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: apps/${{ matrix.service }}
           push: true
