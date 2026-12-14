@@ -3,9 +3,16 @@
 # Les PR ouvertes par Dependabot passent par « PR checks » comme les autres :
 # une montée de version qui casse les tests ne peut pas être fusionnée.
 #
-# Regroupement des correctifs et des versions mineures en une seule PR par
-# écosystème : le bruit hebdomadaire reste lisible, tandis que les montées
-# majeures — les seules à demander une lecture attentive — arrivent isolées.
+# Passage mensuel (`interval: monthly`, en début de mois) : le rythme
+# hebdomadaire ouvrait jusqu'à une dizaine de PR chaque lundi.
+#
+# Front et back : correctifs et versions mineures seulement, regroupés en une
+# PR par écosystème. Les montées majeures (TypeScript, ESLint, Vitest, jsdom,
+# Angular, Spring…) sont ignorées : elles cassent presque toujours la CI et se
+# font à la main, quand on le décide (`ng update` pour Angular, par exemple).
+#
+# Actions GitHub : les majeures restent proposées, une PR chacune. Elles se
+# fusionnent presque toujours telles quelles.
 #
 # `target-branch: develop` : comme toute contribution (cf. docs/gitflow.md), les
 # montées de version passent par `develop` et la préprod avant `main`. Sans lui,
@@ -21,8 +28,7 @@ updates:
     directory: /
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
@@ -35,11 +41,13 @@ updates:
     directory: /apps/front
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     commit-message:
       prefix: "front"
+    ignore:
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
     groups:
       angular:
         # Les paquets Angular se montent ensemble : mis à jour séparément, ils
@@ -56,11 +64,13 @@ updates:
     directory: /apps/back
     target-branch: develop
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     commit-message:
       prefix: "back"
+    ignore:
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
     groups:
       spring:
         patterns: [ "org.springframework*" ]
