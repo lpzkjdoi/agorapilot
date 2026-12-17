@@ -2,8 +2,8 @@
 #
 # Toutes les 5 minutes, depuis GitHub (hors du VPS), interroge le site (200
 # attendu) et l'API (`/api/publications` sans session : 401 attendu). Une carte
-# part dans `#alertes` sur Discord à la panne, puis au retour à la normale ;
-# rien entre les deux. Le détail est dans `.github/scripts/uptime-probe.mjs`.
+# part dans `#alertes` sur Discord à la panne, confirmée par 2 passages ratés
+# d'affilée, puis au retour à la normale ; rien entre les deux. Le détail est dans `.github/scripts/uptime-probe.mjs`.
 #
 # L'état (en ligne / en panne, et depuis quand) passe d'un run à l'autre par le
 # cache d'Actions : restauré au début, enregistré sous une nouvelle clé

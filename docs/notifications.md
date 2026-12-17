@@ -133,8 +133,15 @@ peut plus rien dire. Une sonde extérieure s'en charge, depuis GitHub Actions :
 - **Toutes les 5 minutes**, deux contrôles sur `https://agorapilot.fr` :
   le site doit répondre **200**, et `/api/publications` sans session **401**
   (preuve que le back répond et que la sécurité tient, sans compte). Un
-  contrôle en échec est refait jusqu'à 3 fois, à 20 s d'écart, avant de
-  conclure à une panne : un simple redéploiement ne déclenche rien.
+  contrôle en échec est refait jusqu'à 3 fois, à 20 s d'écart : un simple
+  redéploiement ne déclenche rien.
+- **Une panne n'est déclarée qu'après 2 passages ratés d'affilée**, soit
+  environ 10 minutes. Un passage raté isolé met la sonde en état « suspect »,
+  sans carte, et le passage suivant tranche. Raison : depuis certains runners
+  GitHub, le VPS est parfois injoignable alors qu'il répond partout ailleurs.
+  Constaté le 2026-12-17 : une fausse alerte au premier lancement, et l'échec
+  SSH de la première tentative de déploiement de la v1.0.4. La carte 🔴 date
+  la panne de son premier passage raté.
 - **Une carte seulement au changement d'état** dans `#alertes` : 🔴 à la panne
   (le détail de chaque contrôle : code HTTP obtenu, `ENOTFOUND`, délai
   dépassé…), puis 🟢 au retour, avec la durée de l'indisponibilité. Rien entre
@@ -158,7 +165,8 @@ Limites, propres à GitHub :
 - la planification ne tourne que depuis la branche par défaut, `main` : la
   sonde démarre à la mise en production qui la contient ;
 - un passage planifié peut partir avec plusieurs minutes de retard, voire
-  sauter quand GitHub est chargé : compter 5 à 15 minutes avant une alerte ;
+  sauter quand GitHub est chargé : avec les 2 passages, compter 10 à 20
+  minutes avant une alerte ;
 - sur un dépôt public, GitHub suspend les workflows planifiés après **60 jours
   sans activité** (aucun commit) ; il prévient par mail, et il suffit de les
   réactiver dans l'onglet *Actions*.

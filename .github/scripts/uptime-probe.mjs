@@ -9,6 +9,11 @@
 // - l'API (`/api/publications` sans session) doit répondre 401 : preuve que
 //   le back répond et que la sécurité tient, sans compte ni jeton.
 //
+// Une panne n'est déclarée qu'après **2 passages ratés d'affilée** (soit
+// environ 10 minutes) : depuis certains runners GitHub, le VPS est parfois
+// injoignable alors qu'il répond partout ailleurs. Un seul passage raté met la
+// sonde en état « suspect », sans carte ; le passage suivant tranche.
+//
 // Une carte Discord n'est envoyée **qu'au changement d'état** : à la panne,
 // puis au retour à la normale, avec la durée de l'indisponibilité. L'état est
 // gardé d'un run à l'autre dans un petit fichier JSON, que le workflow met en
@@ -33,6 +38,8 @@ export const CHECKS = Object.freeze([
 ]);
 
 export const ATTEMPTS = 3;
+/** Passages ratés d'affilée avant de déclarer la panne. */
+export const CONFIRMATIONS = 2;
 export const RETRY_DELAY_MS = 20_000;
 export const TIMEOUT_MS = 10_000;
 
@@ -52,16 +59,32 @@ export function evaluate(check, outcome) {
  * État suivant et carte éventuelle, d'après l'état précédent et les résultats
  * du passage (`[{ check, ok, detail }]`). Un état précédent absent (premier
  * passage, cache expiré) compte comme « en ligne ».
+ *
+ * États : `up`, `suspect` (des passages ratés, pas encore assez pour conclure,
+ * `failures` les compte) et `down`. `since` date le début de l'état ; pour une
+ * panne, celui du premier passage raté.
  */
-export function nextState(previous, results, now) {
-  const failing = results.filter((r) => !r.ok);
-  const wasDown = previous?.status === 'down';
-  if (failing.length === 0) {
-    if (!wasDown) return { state: { status: 'up', since: previous?.since ?? now }, transition: null };
-    return { state: { status: 'up', since: now }, transition: 'recovered', downSince: previous.since };
+export function nextState(previous, results, now, confirmations = CONFIRMATIONS) {
+  const failing = results.some((r) => !r.ok);
+  const status = previous?.status;
+
+  if (!failing) {
+    if (status === 'down') {
+      return { state: { status: 'up', since: now }, transition: 'recovered', downSince: previous.since };
+    }
+    // Un passage raté isolé est oublié, sans carte.
+    if (status === 'up') return { state: previous, transition: null };
+    return { state: { status: 'up', since: now }, transition: null };
   }
-  if (wasDown) return { state: previous, transition: null };
-  return { state: { status: 'down', since: now }, transition: 'down' };
+
+  if (status === 'down') return { state: previous, transition: null };
+
+  const failures = (status === 'suspect' ? previous.failures : 0) + 1;
+  const since = status === 'suspect' ? previous.since : now;
+  if (failures >= confirmations) {
+    return { state: { status: 'down', since }, transition: 'down' };
+  }
+  return { state: { status: 'suspect', since, failures }, transition: null };
 }
 
 /** « 1 h 05 min », « 12 min » ou « moins d'une minute ». */
@@ -108,12 +131,15 @@ export function buildAlertMessage(results, info) {
   return card({
     title: `🔴 ${host(info.prodUrl)} ne répond plus`,
     description: all
-      ? 'La production est injoignable depuis l’extérieur, après 3 essais.'
-      : 'Une partie de la production ne répond plus normalement, après 3 essais.',
+      ? `La production est injoignable depuis l’extérieur, sur ${CONFIRMATIONS} passages de la sonde d’affilée.`
+      : `Une partie de la production ne répond plus normalement, sur ${CONFIRMATIONS} passages de la sonde d’affilée.`,
     color: COLORS.down,
     fields: [
       { name: '🧭 Contrôles', value: lines.join('\n') },
-      { name: '🕒 Détectée', value: `<t:${unix(info.now)}:t> (<t:${unix(info.now)}:R>)` },
+      {
+        name: '🕒 Premier échec',
+        value: `<t:${unix(info.detectedAt ?? info.now)}:t> (<t:${unix(info.detectedAt ?? info.now)}:R>)`,
+      },
       { name: '🔗 Liens', value: `[Ouvrir AgoraPilot](${info.prodUrl})${runLink(info)}` },
     ],
     info,
@@ -215,7 +241,12 @@ async function main(env) {
   info.now = new Date().toISOString();
   let changed = JSON.stringify(state) !== JSON.stringify(previous);
 
+  if (state.status === 'suspect') {
+    console.log(`Passage raté ${state.failures}/${CONFIRMATIONS} : panne déclarée seulement si le suivant échoue aussi.`);
+  }
+
   if (transition) {
+    if (transition === 'down') info.detectedAt = state.since;
     const message = transition === 'down' ? buildAlertMessage(results, info) : buildRecoveryMessage(downSince, info);
     console.log(`Changement d'état : ${message.embeds[0].title}`);
     if (env.DISCORD_WEBHOOK_URL) {
