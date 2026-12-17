@@ -31,9 +31,12 @@
       <h3>Sélection ({{ selection().length }})</h3>
       <ol class="picker-order">
         @for (media of selection(); track media.id; let index = $index, isFirst = $first, isLast = $last) {
-          <li>
+          <li [class.beyond-limit]="isBeyondLimit(media)">
             <span class="picker-rank">{{ index + 1 }}</span>
             <span class="picker-name">{{ label(media) }}</span>
+            @if (isBeyondLimit(media)) {
+              <span class="picker-flag">Non diffusée</span>
+            }
             <button type="button"
                     [disabled]="isFirst"
                     [attr.aria-label]="'Monter ' + label(media)"
@@ -52,6 +55,14 @@
           </li>
         }
       </ol>
+
+      @if (beyondLimit().length > 0) {
+        <p class="picker-warning picker-limit" role="status">
+          Facebook accepte {{ maxPhotos }} photos par publication : seules les {{ maxPhotos }} premières
+          partiront. Non diffusée{{ beyondLimit().length > 1 ? 's' : '' }} :
+          {{ beyondLimitLabels() }}. Retirez des photos ou remontez celles à garder.
+        </p>
+      }
 
       @if (nonPublishable().length > 0) {
         <p class="picker-warning" role="status">
