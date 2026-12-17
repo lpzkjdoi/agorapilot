@@ -109,4 +109,5 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-11 | [Reprendre une diffusion en échec par glisser-déposer](./changelog/2026-12-11-glisser-diffusion-echec.md) | _voir PR_ |
 | 2026-12-12 | [Utilisateur du back à UID/GID fixes](./changelog/2026-12-12-uid-back-fixe.md) | _voir PR_ |
 | 2026-12-14 | [Dependabot mensuel, sans montées majeures front et back](./changelog/2026-12-14-dependabot-mensuel.md) | _voir PR_ |
+| 2026-12-17 | [Points bloquants du jalon v1.0 cochés](./changelog/2026-12-17-bloquants-v1-coches.md) | _voir PR_ |
 | 2026-12-17 | [Sonde de disponibilité externe](./changelog/2026-12-17-sonde-disponibilite.md) | _voir PR_ |
