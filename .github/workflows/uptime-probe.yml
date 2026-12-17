@@ -1,0 +1,75 @@
+# Sonde de disponibilité externe de la production.
+#
+# Toutes les 5 minutes, depuis GitHub (hors du VPS), interroge le site (200
+# attendu) et l'API (`/api/publications` sans session : 401 attendu). Une carte
+# part dans `#alertes` sur Discord à la panne, puis au retour à la normale ;
+# rien entre les deux. Le détail est dans `.github/scripts/uptime-probe.mjs`.
+#
+# L'état (en ligne / en panne, et depuis quand) passe d'un run à l'autre par le
+# cache d'Actions : restauré au début, enregistré sous une nouvelle clé
+# seulement quand il change. Cache perdu = état « en ligne » supposé.
+#
+# Configuration attendue au niveau du dépôt (Settings → Secrets → Actions, hors
+# environnement : un job sur l'environnement `production` créerait un
+# déploiement toutes les 5 minutes) :
+#
+#   Secret : SONDE_DISCORD_URL (facultatif) — webhook du salon `#alertes`.
+#            Sans lui, la carte est seulement écrite dans le journal du run.
+#
+# Limites de GitHub, cf. docs/notifications.md § Sonde de disponibilité :
+# planification seulement depuis `main`, passages parfois retardés de
+# plusieurs minutes, et suspendue après 60 jours sans activité sur le dépôt.
+
+name: Sonde de disponibilité
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+# Un passage à la fois : un run en retard ne doit pas croiser le suivant et
+# lire un état périmé.
+concurrency:
+  group: uptime-probe
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Interroger la production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Restaurer l'état précédent
+        uses: actions/cache/restore@v6
+        with:
+          path: uptime-state.json
+          key: uptime-state-${{ github.run_id }}
+          restore-keys: uptime-state-
+
+      - name: Interroger le site et l'API
+        id: probe
+        env:
+          PROD_URL: https://agorapilot.fr
+          STATE_FILE: uptime-state.json
+          DISCORD_WEBHOOK_URL: ${{ secrets.SONDE_DISCORD_URL }}
+        run: node .github/scripts/uptime-probe.mjs
+
+      - name: Enregistrer le nouvel état
+        if: steps.probe.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: uptime-state.json
+          key: uptime-state-${{ github.run_id }}-${{ github.run_attempt }}
