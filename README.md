@@ -121,7 +121,7 @@ ne rien perdre.
 - [x] Tableau de bord : KPI « Diffusions en échec » cliquable, vers le calendrier filtré sur les échecs (`?filtre=echecs`, liste des jours concernés tous mois confondus), et jours de « Cette semaine » cliquables, vers ce jour dans le calendrier (`?jour=`), faits le 2026-12-11 (cf. [changelog](docs/changelog/2026-12-11-tableau-de-bord-cliquable.md))
 - [ ] Restaurer une publication supprimée qui a été archivée pour son historique (aucune interface aujourd'hui)
 - [ ] Journal de sécurité : filtres (type, compte, période) et pagination — la page Comptes n'en montre que les 50 derniers événements
-- [ ] Médiathèque : prévenir avant l'envoi quand plus de 10 photos sont rattachées (plafond de l'API Graph ; l'excédent est aujourd'hui écarté en silence)
+- [x] Médiathèque : prévenir avant l'envoi quand plus de 10 photos sont rattachées (plafond de l'API Graph ; l'excédent est écarté à la diffusion) — fait le 2026-12-17 : avertissement non bloquant dans le choix des visuels, qui nomme les photos en trop (cf. [changelog](docs/changelog/2026-12-17-limite-10-photos.md))
 - [ ] Implémentation du canal Intramuros (pour l'instant seulement une valeur d'enum et des tokens de design)
 - [ ] Appliquer Prettier au code front et le vérifier en CI (installé, scripts `format` / `format:check` présents, mais 136 fichiers non conformes)
 - [x] Fournir un `.env.example` pour le développement local, avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte (2026-12-17, cf. [changelog](docs/changelog/2026-12-17-env-example-local.md))

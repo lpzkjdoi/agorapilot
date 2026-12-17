@@ -185,4 +185,84 @@ describe('MediaPickerModalComponent', () => {
 
     expect(closed).toHaveBeenCalledTimes(3);
   });
+  describe('limite de 10 photos de Facebook', () => {
+    const library = (count: number): Media[] =>
+      Array.from({ length: count }, (_, i) => media(i + 1));
+    const ids = (count: number): number[] => Array.from({ length: count }, (_, i) => i + 1);
+
+    function limitWarning(): HTMLElement | null {
+      return compiled.querySelector('.picker-limit');
+    }
+
+    function flagged(): string[] {
+      return Array.from(
+        compiled.querySelectorAll('.picker-order li.beyond-limit .picker-name'),
+      ).map((el) => el.textContent?.trim() ?? '');
+    }
+
+    it("n'avertit pas à 10 photos", () => {
+      render(library(10), ids(10));
+
+      expect(limitWarning()).toBeNull();
+      expect(flagged()).toEqual([]);
+      expect(compiled.querySelector('.picker-flag')).toBeNull();
+    });
+
+    it('avertit dès la 11e photo et la nomme', () => {
+      render(library(11), ids(11));
+
+      expect(limitWarning()?.textContent).toContain('Facebook accepte 10 photos');
+      expect(limitWarning()?.textContent).toContain('Non diffusée :');
+      expect(limitWarning()?.textContent).toContain('Affiche 11');
+      expect(flagged()).toEqual(['Affiche 11']);
+    });
+
+    it('accorde au pluriel et nomme chaque photo en trop, dans l’ordre', () => {
+      render(library(12), ids(12));
+
+      expect(limitWarning()?.textContent).toContain('Non diffusées :');
+      expect(limitWarning()?.textContent).toContain('Affiche 11, Affiche 12');
+      expect(flagged()).toEqual(['Affiche 11', 'Affiche 12']);
+    });
+
+    it('ne compte pas les PDF, qui ne partent jamais comme photo', () => {
+      const pdf = media(99, {
+        title: 'Programme',
+        contentType: 'application/pdf',
+        width: null,
+        height: null,
+      });
+      render([pdf, ...library(10)], [99, ...ids(10)]);
+
+      expect(limitWarning()).toBeNull();
+      expect(flagged()).toEqual([]);
+    });
+
+    it("suit l'ordre : remonter une photo en trop fait sortir la 10e", () => {
+      render(library(11), ids(11));
+
+      const up = compiled.querySelector('[aria-label="Monter Affiche 11"]') as HTMLButtonElement;
+      up.click();
+      fixture.detectChanges();
+
+      expect(flagged()).toEqual(['Affiche 10']);
+    });
+
+    it("se met à jour quand on retire une photo, et n'empêche pas d'enregistrer", () => {
+      render(library(11), ids(11));
+      expect(limitWarning()).not.toBeNull();
+
+      (compiled.querySelector('[aria-label="Retirer Affiche 3"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(limitWarning()).toBeNull();
+      expect(submit()).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10, 11]);
+    });
+
+    it("n'empêche pas d'enregistrer au-delà de la limite", () => {
+      render(library(11), ids(11));
+
+      expect(submit()).toEqual(ids(11));
+    });
+  });
 });
