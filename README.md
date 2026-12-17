@@ -55,9 +55,10 @@ apps/
 
 ### Backend + base de données
 ```bash
+cp .env.example .env
 docker compose up
 ```
-Démarre PostgreSQL et l'API Spring Boot (port 8080). Nécessite un fichier `.env` à la racine (voir `docker-compose.yaml` et `apps/back/src/main/resources/application.yaml` pour les variables Facebook attendues).
+Démarre PostgreSQL et l'API Spring Boot (port 8080). Le fichier `.env` est obligatoire : [`.env.example`](.env.example) le documente variable par variable. Il crée au premier démarrage un compte administrateur `admin` (mot de passe provisoire `changez-moi-en-local`, à changer à la première connexion) ; Facebook et Discord restent facultatifs.
 
 ### Frontend
 ```bash
@@ -123,7 +124,7 @@ ne rien perdre.
 - [ ] Médiathèque : prévenir avant l'envoi quand plus de 10 photos sont rattachées (plafond de l'API Graph ; l'excédent est aujourd'hui écarté en silence)
 - [ ] Implémentation du canal Intramuros (pour l'instant seulement une valeur d'enum et des tokens de design)
 - [ ] Appliquer Prettier au code front et le vérifier en CI (installé, scripts `format` / `format:check` présents, mais 136 fichiers non conformes)
-- [ ] Fournir un `.env.example` pour le développement local (seul `.env.preprod.example` existe), avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte
+- [x] Fournir un `.env.example` pour le développement local, avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte (2026-12-17, cf. [changelog](docs/changelog/2026-12-17-env-example-local.md))
 - [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre :
   - [ ] **Entité « Événement »** (nom à arrêter) : relier publications et campagnes à l'événement qu'elles annoncent (concert, marché, cérémonie…), avec au moins sa date et son lieu. Préalable aux fonctionnalités IA ci-dessous, qui ont besoin de savoir ce qu'est un événement
   - [ ] **Résumé du week-end** : au clic d'un bouton, générer à partir d'un modèle (template) un résumé des actions et événements du week-end — nécessite l'entité Événement
