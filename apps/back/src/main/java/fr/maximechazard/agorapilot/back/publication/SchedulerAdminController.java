@@ -34,6 +34,7 @@ public class SchedulerAdminController {
         body.put("maxLateness", schedulingProperties.maxLateness().toString());
         body.put("windowStart", schedulingProperties.windowStart().toString());
         body.put("windowEnd", schedulingProperties.windowEnd().toString());
+        body.put("pinnedGap", schedulingProperties.pinnedGap().toString());
         return ResponseEntity.ok(body);
     }
 }

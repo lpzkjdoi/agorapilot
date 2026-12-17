@@ -459,6 +459,7 @@ curl -s -H "$C" $B/admin/scheduler/status
 | `occurrencesDelay` | période de balayage (`OCCURRENCES_SCHEDULER_DELAY`, défaut `PT1M`) |
 | `maxLateness` | retard au-delà duquel une livraison n'est plus diffusée (`OCCURRENCES_MAX_LATENESS`, défaut `PT1H`) |
 | `windowStart` / `windowEnd` | fenêtre de publication Facebook où sont réparties les diffusions programmées pour un jour (`PUBLICATION_WINDOW_START` / `PUBLICATION_WINDOW_END`, défaut `15:00` / `22:00`) |
+| `pinnedGap` | écart minimal entre une diffusion répartie automatiquement et une diffusion qui ne bouge pas : heure fixe, publiée ou imminente (`PUBLICATION_PINNED_GAP`, défaut `PT30M`) |
 
 Un refus de Facebook n'apparaît **pas** dans `lastError` : il est tracé sur la
 livraison elle-même (`FAILED` + `errorMessage`). `lastError` ne capte que les

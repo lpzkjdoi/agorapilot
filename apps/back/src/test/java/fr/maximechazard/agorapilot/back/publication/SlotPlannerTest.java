@@ -2,6 +2,7 @@ package fr.maximechazard.agorapilot.back.publication;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -83,5 +84,115 @@ class SlotPlannerTest {
     void rounds_up_to_the_next_five_minutes() {
         assertThat(SlotPlanner.ceilToGranularity(DAY.atTime(18, 32, 10))).isEqualTo(DAY.atTime(18, 35));
         assertThat(SlotPlanner.ceilToGranularity(DAY.atTime(18, 35))).isEqualTo(DAY.atTime(18, 35));
+    }
+
+    // --- Marge autour des diffusions qui ne bougent pas ---------------------
+
+    private static final Duration GAP = Duration.ofMinutes(30);
+
+    private static List<LocalTime> timesAround(int count, LocalTime... fixed) {
+        List<LocalDateTime> points = java.util.Arrays.stream(fixed).map(DAY::atTime).toList();
+        return SlotPlanner.plan(START, END, count, points, GAP).stream().map(LocalDateTime::toLocalTime).toList();
+    }
+
+    private static void assertKeptAway(List<LocalTime> slots, LocalTime... fixed) {
+        for (LocalTime slot : slots) {
+            for (LocalTime point : fixed) {
+                assertThat(Duration.between(slot, point).abs())
+                        .as("%s trop près de l'heure fixe %s", slot, point)
+                        .isGreaterThanOrEqualTo(GAP);
+            }
+        }
+    }
+
+    @Test
+    void without_fixed_times_spreads_as_before() {
+        for (int count = 0; count <= 12; count++) {
+            assertThat(timesAround(count)).isEqualTo(times(count));
+        }
+    }
+
+    @Test
+    void a_zero_gap_spreads_as_before() {
+        assertThat(SlotPlanner.plan(START, END, 5, List.of(DAY.atTime(17, 0)), Duration.ZERO))
+                .isEqualTo(SlotPlanner.plan(START, END, 5));
+    }
+
+    /** Le cas de la feuille de route : une heure fixe à 17:30 côtoyait une automatique à 17:25. */
+    @Test
+    void keeps_automatic_slots_away_from_a_pinned_time() {
+        // Sans marge, 5 diffusions : 15:40, 17:05, 18:30… et 17:05 est à 25 min de 17:30.
+        List<LocalTime> slots = timesAround(5, LocalTime.of(17, 30));
+
+        assertThat(slots).hasSize(5).isSorted();
+        assertKeptAway(slots, LocalTime.of(17, 30));
+    }
+
+    @Test
+    void the_gap_itself_is_allowed() {
+        // 1 diffusion, heure fixe à 18:30 : libres 15:00–18:00 et 19:00–22:00,
+        // le milieu de ces 6 h tombe pile sur le bord de la marge.
+        assertThat(timesAround(1, LocalTime.of(18, 30))).containsExactly(LocalTime.of(18, 0));
+    }
+
+    @Test
+    void spreads_over_the_free_pieces_as_if_end_to_end() {
+        // Heure fixe à 17:00 : 1 h 30 libre avant, 4 h 30 après.
+        assertThat(timesAround(2, LocalTime.of(17, 0)))
+                .containsExactly(LocalTime.of(16, 30), LocalTime.of(20, 30));
+    }
+
+    @Test
+    void handles_several_fixed_times_in_any_order() {
+        LocalTime[] fixed = {LocalTime.of(20, 0), LocalTime.of(16, 0), LocalTime.of(18, 0)};
+        List<LocalTime> slots = timesAround(6, fixed);
+
+        assertThat(slots).hasSize(6).isSorted();
+        assertKeptAway(slots, fixed);
+        assertThat(slots).allSatisfy(slot -> assertThat(slot).isBetween(LocalTime.of(15, 0), LocalTime.of(22, 0)));
+    }
+
+    @Test
+    void a_fixed_time_outside_the_window_only_trims_its_edge() {
+        // 14:50 : la marge court jusqu'à 15:20, il reste 15:20–22:00.
+        assertThat(timesAround(1, LocalTime.of(14, 50))).containsExactly(LocalTime.of(18, 40));
+        // 12:00 : trop loin, rien ne change.
+        assertThat(timesAround(3, LocalTime.of(12, 0))).isEqualTo(times(3));
+    }
+
+    @Test
+    void an_odd_fixed_minute_never_lets_rounding_fall_into_the_gap() {
+        LocalTime odd = LocalTime.of(17, 32);
+        for (int count = 1; count <= 20; count++) {
+            List<LocalTime> slots = timesAround(count, odd);
+            assertKeptAway(slots, odd);
+            assertThat(slots).allSatisfy(slot -> assertThat(slot.getMinute() % 5).isZero());
+        }
+    }
+
+    @Test
+    void falls_back_to_the_whole_window_when_gaps_leave_no_room() {
+        // Une heure fixe toutes les heures de 15:00 à 22:00 : avec 30 min de
+        // marge, plus une minute de libre. Mieux vaut placer quand même.
+        LocalTime[] everyHour = java.util.stream.IntStream.rangeClosed(15, 22)
+                .mapToObj(hour -> LocalTime.of(hour, 0)).toArray(LocalTime[]::new);
+
+        assertThat(timesAround(2, everyHour)).isEqualTo(times(2));
+    }
+
+    @Test
+    void many_publications_stay_inside_the_free_pieces() {
+        LocalTime pinned = LocalTime.of(18, 30);
+        List<LocalTime> slots = timesAround(40, pinned);
+
+        assertThat(slots).hasSize(40).isSorted();
+        assertKeptAway(slots, pinned);
+        assertThat(slots).allSatisfy(slot -> assertThat(slot).isBetween(LocalTime.of(15, 0), LocalTime.of(22, 0)));
+    }
+
+    @Test
+    void rounds_down_to_the_previous_five_minutes() {
+        assertThat(SlotPlanner.floorToGranularity(DAY.atTime(18, 34, 59))).isEqualTo(DAY.atTime(18, 30));
+        assertThat(SlotPlanner.floorToGranularity(DAY.atTime(18, 35))).isEqualTo(DAY.atTime(18, 35));
     }
 }

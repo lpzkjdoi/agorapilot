@@ -532,7 +532,9 @@ public class PublicationOccurrenceService {
      * au-delà de l'horizon figé : une occurrence imminente peut être prise en
      * charge par l'ordonnanceur à tout instant, la déplacer serait une course.
      * L'ordre relatif est conservé — une nouvelle venue, placée en fin de
-     * fenêtre, prend le dernier créneau.
+     * fenêtre, prend le dernier créneau. Les créneaux se tiennent à
+     * {@code pinned-gap} des diffusions qui ne bougent pas (cf.
+     * {@link SlotPlanner#plan(LocalDateTime, LocalDateTime, int, java.util.Collection, java.time.Duration)}).
      */
     private void redistribute(LocalDate day) {
         Optional<Window> window = remainingWindow(day);
@@ -542,13 +544,16 @@ public class PublicationOccurrenceService {
         }
 
         LocalDateTime frozenUntil = frozenUntil();
-        List<PublicationOccurrence> movable = publicationOccurrenceRepository
+        List<PublicationOccurrence> facebookOfTheDay = publicationOccurrenceRepository
                 .findAllByScheduledAtGreaterThanEqualAndScheduledAtLessThan(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
+                .filter(PublicationOccurrenceService::goesToFacebook)
+                .toList();
+
+        List<PublicationOccurrence> movable = facebookOfTheDay.stream()
                 .filter(occurrence -> occurrence.getStatus() == PublicationOccurrenceStatus.SCHEDULED)
                 .filter(occurrence -> !occurrence.isPinned())
                 .filter(occurrence -> occurrence.getScheduledAt().isAfter(frozenUntil))
-                .filter(PublicationOccurrenceService::goesToFacebook)
                 .sorted(Comparator.comparing(PublicationOccurrence::getScheduledAt)
                         .thenComparing(PublicationOccurrence::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
@@ -557,7 +562,17 @@ public class PublicationOccurrenceService {
             return;
         }
 
-        List<LocalDateTime> slots = SlotPlanner.plan(window.get().start(), window.get().end(), movable.size());
+        // Ce qui ne bouge pas, et dont les créneaux automatiques se tiennent à
+        // distance : heures fixes, diffusions publiées ou imminentes. Une
+        // diffusion en échec ne partira pas à son heure et ne compte pas.
+        List<LocalDateTime> fixed = facebookOfTheDay.stream()
+                .filter(occurrence -> !movable.contains(occurrence))
+                .filter(occurrence -> occurrence.getStatus() != PublicationOccurrenceStatus.FAILED)
+                .map(PublicationOccurrence::getScheduledAt)
+                .toList();
+
+        List<LocalDateTime> slots = SlotPlanner.plan(window.get().start(), window.get().end(), movable.size(),
+                fixed, schedulingProperties.pinnedGap());
 
         for (int i = 0; i < movable.size(); i++) {
             PublicationOccurrence occurrence = movable.get(i);
