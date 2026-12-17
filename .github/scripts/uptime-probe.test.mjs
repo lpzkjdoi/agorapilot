@@ -5,6 +5,7 @@ import {
   ATTEMPTS,
   CHECKS,
   COLORS,
+  CONFIRMATIONS,
   buildAlertMessage,
   buildRecoveryMessage,
   evaluate,
@@ -47,6 +48,12 @@ describe('evaluate', () => {
 });
 
 describe('nextState', () => {
+  const T2 = '2026-12-17T10:28:00.000Z';
+
+  it('attend 2 passages ratés par défaut', () => {
+    assert.equal(CONFIRMATIONS, 2);
+  });
+
   it('sans état précédent et tout va bien : en ligne, sans carte', () => {
     const r = nextState(null, up, T0);
     assert.deepEqual(r.state, { status: 'up', since: T0 });
@@ -60,14 +67,36 @@ describe('nextState', () => {
     assert.equal(r.transition, null);
   });
 
-  it('en ligne puis un contrôle en échec : panne, avec carte', () => {
+  it('un premier passage raté rend suspect, sans carte', () => {
     const r = nextState({ status: 'up', since: T0 }, siteDown, T1);
+    assert.deepEqual(r.state, { status: 'suspect', since: T1, failures: 1 });
+    assert.equal(r.transition, null);
+  });
+
+  it('sans état précédent et en échec : suspect aussi, sans carte', () => {
+    const r = nextState(null, allDown, T0);
+    assert.equal(r.state.status, 'suspect');
+    assert.equal(r.transition, null);
+  });
+
+  it('suspect puis tout va bien : de nouveau en ligne, sans carte (fausse alerte évitée)', () => {
+    const r = nextState({ status: 'suspect', since: T1, failures: 1 }, up, T2);
+    assert.deepEqual(r.state, { status: 'up', since: T2 });
+    assert.equal(r.transition, null);
+  });
+
+  it('suspect puis un second passage raté : panne, datée du premier échec', () => {
+    const r = nextState({ status: 'suspect', since: T1, failures: 1 }, allDown, T2);
     assert.deepEqual(r.state, { status: 'down', since: T1 });
     assert.equal(r.transition, 'down');
   });
 
-  it('sans état précédent et en échec : panne, avec carte', () => {
-    assert.equal(nextState(null, allDown, T0).transition, 'down');
+  it('le nombre de passages se règle : 1 alerte tout de suite, 3 attend un passage de plus', () => {
+    assert.equal(nextState({ status: 'up', since: T0 }, allDown, T1, 1).transition, 'down');
+
+    const second = nextState({ status: 'suspect', since: T1, failures: 1 }, allDown, T2, 3);
+    assert.deepEqual(second.state, { status: 'suspect', since: T1, failures: 2 });
+    assert.equal(second.transition, null);
   });
 
   it('déjà en panne : pas de nouvelle carte, début de panne gardé', () => {
@@ -105,6 +134,7 @@ describe('buildAlertMessage', () => {
     assert.equal(e.title, '🔴 agorapilot.fr ne répond plus');
     assert.equal(e.color, COLORS.down);
     assert.match(e.description, /injoignable/);
+    assert.match(e.description, /2 passages de la sonde/);
     assert.match(e.fields[0].value, /❌ \*\*Site\*\* \(`\/`\) : ECONNREFUSED/);
     assert.match(e.fields[0].value, /❌ \*\*API\*\* \(`\/api\/publications`\) : ECONNREFUSED/);
     assert.match(e.fields.at(-1).value, /\[Run de la sonde\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/7\)/);
@@ -117,9 +147,13 @@ describe('buildAlertMessage', () => {
     assert.match(e.fields[0].value, /✅ \*\*API\*\*/);
   });
 
-  it("heure de détection au format Discord <t:…>", () => {
-    const e = buildAlertMessage(allDown, info).embeds[0];
-    assert.match(e.fields[1].value, new RegExp(`<t:${Date.parse(T1) / 1000}:t>`));
+  it('premier échec au format Discord <t:…>, à défaut l’heure de la carte', () => {
+    const e = buildAlertMessage(allDown, { ...info, detectedAt: T0 }).embeds[0];
+    assert.equal(e.fields[1].name, '🕒 Premier échec');
+    assert.match(e.fields[1].value, new RegExp(`<t:${Date.parse(T0) / 1000}:t>`));
+
+    const fallback = buildAlertMessage(allDown, info).embeds[0];
+    assert.match(fallback.fields[1].value, new RegExp(`<t:${Date.parse(T1) / 1000}:t>`));
   });
 });
 
