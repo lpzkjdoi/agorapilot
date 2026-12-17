@@ -75,7 +75,7 @@ class PublicationDeliveryServiceTest {
                 publisherRegistry,
                 publicationOccurrenceService,
                 new PublicationDeliveryMapper(),
-                new SchedulingProperties(Duration.ofMinutes(1), Duration.ofHours(1), LocalTime.of(15, 0), LocalTime.of(22, 0)),
+                new SchedulingProperties(Duration.ofMinutes(1), Duration.ofHours(1), LocalTime.of(15, 0), LocalTime.of(22, 0), Duration.ofMinutes(30)),
                 transactionManager,
                 channelSuspensionService
         );
