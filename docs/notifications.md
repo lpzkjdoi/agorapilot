@@ -29,6 +29,9 @@ Un seul serveur Discord, lu par Maxime seul (décision du 2026-12-11) :
 - `#deploiements`, dans **PRODUCTION** : une carte par run « Deploy prod »,
   envoyée par GitHub Actions et non par le back (cf. [runbook de
   production](./deploiement-prod.md#annonce-des-déploiements)) ;
+- `#alertes` reçoit aussi les cartes de la **sonde de disponibilité**,
+  envoyées par GitHub Actions quand la prod tombe en entier puis revient
+  (cf. [plus bas](#sonde-de-disponibilité)) ;
 - `#essais-notifications`, hors catégorie, partagé : son webhook est le même
   dans les deux environnements, le nom de l'environnement dans la carte suffit.
 
@@ -118,6 +121,51 @@ ne sont pas exposés par le front : on les appelle depuis le VPS, sur
 | `POST /admin/notifications/daily-summary` | Le programme du jour, envoyé tout de suite |
 
 Chaque envoi renvoie, par cible, `delivered` et le motif d'un éventuel échec.
+
+## Sonde de disponibilité
+
+Les notifications du back partent de l'application : si la prod tombe en
+entier (VPS éteint, Traefik ou conteneur arrêté, certificat expiré), elle ne
+peut plus rien dire. Une sonde extérieure s'en charge, depuis GitHub Actions :
+[`uptime-probe.yml`](../.github/workflows/uptime-probe.yml), logique dans
+[`uptime-probe.mjs`](../.github/scripts/uptime-probe.mjs).
+
+- **Toutes les 5 minutes**, deux contrôles sur `https://agorapilot.fr` :
+  le site doit répondre **200**, et `/api/publications` sans session **401**
+  (preuve que le back répond et que la sécurité tient, sans compte). Un
+  contrôle en échec est refait jusqu'à 3 fois, à 20 s d'écart, avant de
+  conclure à une panne : un simple redéploiement ne déclenche rien.
+- **Une carte seulement au changement d'état** dans `#alertes` : 🔴 à la panne
+  (le détail de chaque contrôle : code HTTP obtenu, `ENOTFOUND`, délai
+  dépassé…), puis 🟢 au retour, avec la durée de l'indisponibilité. Rien entre
+  les deux.
+- L'état passe d'un run à l'autre par le **cache d'Actions**. Il expire après 7 jours sans
+  lecture, ce qui n'arrive pas puisqu'il est lu à chaque passage. S'il est
+  perdu, l'état « en ligne » est supposé.
+- Le run reste **vert même quand la prod tombe** : rouge, il déclencherait un
+  mail de GitHub toutes les 5 minutes.
+
+Configuration : secret **`SONDE_DISCORD_URL`** au niveau du dépôt
+(*Settings → Secrets and variables → Actions → New repository secret*), avec
+l'URL d'un webhook de `#alertes` (en créer un dédié, nommé par exemple
+« Sonde », cf. [Créer un webhook Discord](#créer-un-webhook-discord)). Pas dans
+l'environnement `production` : un job lié à un environnement y crée un
+déploiement, soit un toutes les 5 minutes. Sans le secret, la carte est
+seulement écrite dans le journal du run.
+
+Limites, propres à GitHub :
+
+- la planification ne tourne que depuis la branche par défaut, `main` : la
+  sonde démarre à la mise en production qui la contient ;
+- un passage planifié peut partir avec plusieurs minutes de retard, voire
+  sauter quand GitHub est chargé : compter 5 à 15 minutes avant une alerte ;
+- sur un dépôt public, GitHub suspend les workflows planifiés après **60 jours
+  sans activité** (aucun commit) ; il prévient par mail, et il suffit de les
+  réactiver dans l'onglet *Actions*.
+
+Vérifier à la main : *Actions → Sonde de disponibilité → Run workflow* (sur
+`main`). Le résumé du run donne le résultat de chaque contrôle ; une carte ne
+part que si l'état change.
 
 ## Ajouter un canal ou un événement
 

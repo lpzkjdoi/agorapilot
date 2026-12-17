@@ -40,11 +40,11 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       # Mêmes contextes et arguments que deploy-prod.yml.
       - name: Build back
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: apps/back
           load: true
@@ -53,7 +53,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=docker-ci-back
 
       - name: Build front
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: apps/front
           load: true

@@ -24,6 +24,7 @@ import org.springframework.context.annotation.Primary;
 
 import java.lang.reflect.Field;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -196,6 +197,7 @@ class OccurrenceSlotsPersistenceTest {
     void binds_the_default_window_from_the_configuration() {
         assertThat(schedulingProperties.windowStart()).isEqualTo(LocalTime.of(15, 0));
         assertThat(schedulingProperties.windowEnd()).isEqualTo(LocalTime.of(22, 0));
+        assertThat(schedulingProperties.pinnedGap()).isEqualTo(Duration.ofMinutes(30));
     }
 
     @Test
@@ -236,7 +238,23 @@ class OccurrenceSlotsPersistenceTest {
         Long automatic = scheduleOn(DAY);
 
         assertThat(timeOf(pinned)).isEqualTo(LocalTime.of(17, 0));
-        assertThat(timeOf(automatic)).isEqualTo(LocalTime.of(18, 30));
+        // 30 min de marge : libres 15:00–16:30 et 17:30–22:00, soit 6 h mises
+        // bout à bout ; le milieu tombe 1 h 30 après 17:30.
+        assertThat(timeOf(automatic)).isEqualTo(LocalTime.of(19, 0));
+    }
+
+    @Test
+    void a_failed_delivery_does_not_hold_its_time() {
+        Long failed = scheduleOn(DAY);
+        PublicationOccurrence occurrence = publicationOccurrenceRepository.findById(failed).orElseThrow();
+        occurrence.setStatus(PublicationOccurrenceStatus.FAILED);
+        publicationOccurrenceRepository.save(occurrence);
+
+        Long next = scheduleOn(DAY);
+
+        // En échec, elle ne partira pas à 18:30 : aucune marge autour.
+        assertThat(timeOf(failed)).isEqualTo(LocalTime.of(18, 30));
+        assertThat(timeOf(next)).isEqualTo(LocalTime.of(18, 30));
     }
 
     @Test
@@ -249,7 +267,9 @@ class OccurrenceSlotsPersistenceTest {
         Long next = scheduleOn(DAY);
 
         assertThat(timeOf(published)).isEqualTo(LocalTime.of(18, 30));
-        assertThat(timeOf(next)).isEqualTo(LocalTime.of(18, 30));
+        // Ne bouge plus, mais reste tenue à distance : libres 15:00–18:00 et
+        // 19:00–22:00, le milieu de ces 6 h tombe à 18:00.
+        assertThat(timeOf(next)).isEqualTo(LocalTime.of(18, 0));
     }
 
     @Test
@@ -287,7 +307,8 @@ class OccurrenceSlotsPersistenceTest {
 
         assertThat(dto.pinned()).isTrue();
         assertThat(at(pinnedLater)).isEqualTo(DAY.atTime(21, 45));
-        assertThat(timeOf(other)).isEqualTo(LocalTime.of(18, 30));
+        // Libre 15:00–21:15 : milieu à 18:07:30, arrondi à 18:10.
+        assertThat(timeOf(other)).isEqualTo(LocalTime.of(18, 10));
     }
 
     @Test
@@ -545,9 +566,12 @@ class OccurrenceSlotsPersistenceTest {
 
         List<PublicationOccurrenceDTO> created = service.createAll(batch(DAY.atTime(17, 0), DAY));
 
-        assertThat(timeOf(existing)).isEqualTo(LocalTime.of(16, 45));
+        // Sans marge, 16:45 et 20:15 : la première à 15 min de l'heure fixe.
+        // Avec 30 min : 6 h libres (15:00–16:30, 17:30–22:00), créneaux à
+        // 1 h 30 et 4 h 30 sur ces 6 h.
+        assertThat(timeOf(existing)).isEqualTo(LocalTime.of(16, 30));
         assertThat(created).extracting(PublicationOccurrenceDTO::scheduledAt)
-                .containsExactly(DAY.atTime(17, 0), DAY.atTime(20, 15));
+                .containsExactly(DAY.atTime(17, 0), DAY.atTime(20, 30));
     }
 
     /** Tout ou rien : une date refusée n'en laisse aucune programmée. */

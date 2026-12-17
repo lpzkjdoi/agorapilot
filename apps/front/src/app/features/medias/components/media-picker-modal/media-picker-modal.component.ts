@@ -8,7 +8,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { Media, isImageMedia, mediaLabel } from '../../media.model';
+import { MAX_FACEBOOK_PHOTOS, Media, isImageMedia, mediaLabel } from '../../media.model';
 import { MediasService } from '../../medias.service';
 
 @Component({
@@ -109,6 +109,25 @@ export class MediaPickerModalComponent {
   protected readonly nonPublishable = computed(() =>
     this.selection().filter((media) => !isImageMedia(media)).map((media) => mediaLabel(media)),
   );
+
+  protected readonly maxPhotos = MAX_FACEBOOK_PHOTOS;
+
+  /**
+   * Photos sélectionnées au-delà de la limite de Facebook, dans l'ordre : le
+   * back n'en diffuse que les premières et écarte les suivantes. Les PDF ne
+   * comptent pas, ils ne partent jamais comme photo.
+   */
+  protected readonly beyondLimit = computed(() =>
+    this.selection().filter((media) => isImageMedia(media)).slice(MAX_FACEBOOK_PHOTOS),
+  );
+
+  protected readonly beyondLimitLabels = computed(() => this.beyondLimit().map((media) => mediaLabel(media)).join(', '));
+
+  private readonly beyondLimitIds = computed(() => new Set(this.beyondLimit().map((media) => media.id)));
+
+  protected isBeyondLimit(media: Media): boolean {
+    return this.beyondLimitIds().has(media.id);
+  }
 
   protected onSubmit(): void {
     if (this.saving()) {

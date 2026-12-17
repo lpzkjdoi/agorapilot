@@ -82,6 +82,7 @@ services:
       # `preprod` tant qu'on ne veut pas les changer.
       PUBLICATION_WINDOW_START: ${PUBLICATION_WINDOW_START:-15:00}
       PUBLICATION_WINDOW_END: ${PUBLICATION_WINDOW_END:-22:00}
+      PUBLICATION_PINNED_GAP: ${PUBLICATION_PINNED_GAP:-PT30M}
       # Webhooks des salons Discord de notification. Facultatifs : une URL vide
       # désactive simplement le salon correspondant. Ce sont des secrets (le
       # jeton est dans l'URL), à saisir dans l'Environment GitHub `preprod`.

@@ -15,6 +15,13 @@ export type MediaContentType = (typeof ACCEPTED_MEDIA_CONTENT_TYPES)[number];
  */
 export const MAX_MEDIA_SIZE_BYTES = 15 * 1024 * 1024;
 
+/**
+ * Photos qu'accepte un post Facebook (API Graph). Doit rester aligné sur
+ * `FacebookClient.MAX_PHOTOS_PER_POST` côté back, qui écarte l'excédent à la
+ * diffusion : le front ne fait que prévenir avant.
+ */
+export const MAX_FACEBOOK_PHOTOS = 10;
+
 /** Valeur de l'attribut `accept` d'un `<input type="file">`. */
 export const MEDIA_ACCEPT_ATTRIBUTE = ACCEPTED_MEDIA_CONTENT_TYPES.join(',');
 

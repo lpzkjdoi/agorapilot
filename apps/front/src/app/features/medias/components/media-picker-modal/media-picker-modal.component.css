@@ -164,3 +164,18 @@
   text-align: center;
   color: var(--color-ui-text-secondary);
 }
+
+/* Photo au-delà de la limite de Facebook : rattachée, mais pas diffusée. */
+.picker-order li.beyond-limit {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.picker-flag {
+  flex-shrink: 0;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-sm);
+  background-color: #FFFBEB;
+  color: #92400E;
+  font-size: 0.75rem;
+}

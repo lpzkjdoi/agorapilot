@@ -36,6 +36,7 @@ class SchedulerAdminControllerTest {
         when(schedulingProperties.maxLateness()).thenReturn(Duration.ofHours(1));
         when(schedulingProperties.windowStart()).thenReturn(LocalTime.of(15, 0));
         when(schedulingProperties.windowEnd()).thenReturn(LocalTime.of(22, 0));
+        when(schedulingProperties.pinnedGap()).thenReturn(Duration.ofMinutes(30));
 
         mockMvc.perform(get("/admin/scheduler/status"))
                .andExpect(status().isOk())
@@ -45,7 +46,8 @@ class SchedulerAdminControllerTest {
                .andExpect(jsonPath("$.occurrencesDelay").value("PT1M"))
                .andExpect(jsonPath("$.maxLateness").value("PT1H"))
                .andExpect(jsonPath("$.windowStart").value("15:00"))
-               .andExpect(jsonPath("$.windowEnd").value("22:00"));
+               .andExpect(jsonPath("$.windowEnd").value("22:00"))
+               .andExpect(jsonPath("$.pinnedGap").value("PT30M"));
     }
 
     /** Avant le premier balayage : rien n'a tourné, rien n'a échoué. */
@@ -55,6 +57,7 @@ class SchedulerAdminControllerTest {
         when(schedulingProperties.maxLateness()).thenReturn(Duration.ofHours(1));
         when(schedulingProperties.windowStart()).thenReturn(LocalTime.of(15, 0));
         when(schedulingProperties.windowEnd()).thenReturn(LocalTime.of(22, 0));
+        when(schedulingProperties.pinnedGap()).thenReturn(Duration.ofMinutes(30));
 
         mockMvc.perform(get("/admin/scheduler/status"))
                .andExpect(status().isOk())
