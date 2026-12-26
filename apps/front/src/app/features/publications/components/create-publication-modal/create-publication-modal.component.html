@@ -47,6 +47,7 @@
     [submitting]="creating()"
     [initialValue]="initialValue()"
     [canVerify]="canVerify()"
+    [events]="events()"
     (submitted)="submitted.emit($event)"
     (cancelled)="closed.emit()"
   />

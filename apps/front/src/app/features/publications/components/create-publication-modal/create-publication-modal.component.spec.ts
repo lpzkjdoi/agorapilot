@@ -1,6 +1,11 @@
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { localEvent } from '../../../events/event.testing';
 import { TestBed } from '@angular/core/testing';
 import { CreatePublicationFormValue, Publication } from '../../publication.model';
 import { CreatePublicationModalComponent } from './create-publication-modal.component';
+
+registerLocaleData(localeFr, 'fr-FR');
 
 describe('CreatePublicationModalComponent', () => {
   beforeEach(async () => {
@@ -129,5 +134,17 @@ describe('CreatePublicationModalComponent', () => {
 
       expect(compiled.querySelector('[role="note"]')).toBeNull();
     });
+  });
+
+  it('should hand over the events to choose from, and those already announced', () => {
+    const fixture = TestBed.createComponent(CreatePublicationModalComponent);
+    fixture.componentRef.setInput('events', [localEvent(), localEvent({ id: 2 })]);
+    fixture.componentRef.setInput('publication', {
+      id: 4, content: 'Ce week-end', status: 'DRAFT', medias: [], campaign: null, events: [localEvent({ id: 2 })],
+    });
+    fixture.detectChanges();
+
+    const boxes = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('app-event-picker input');
+    expect(Array.from(boxes).map((box) => box.checked)).toEqual([false, true]);
   });
 });

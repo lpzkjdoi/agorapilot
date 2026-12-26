@@ -9,6 +9,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { EventAction, LocalEvent } from "../../event.model";
 import { describePeriod } from "../../event.utils";
+import { scheduledSubject } from "../../event-warnings";
+import { EventWarningsComponent } from "../event-warnings/event-warnings.component";
 
 /** Actions qui demandent une confirmation ; rétablir un événement n'en demande pas. */
 type ConfirmedAction = Exclude<EventAction, 'restore'>;
@@ -26,7 +28,7 @@ const CONFIRMATIONS: Record<ConfirmedAction, { question: string, button: string 
 
 @Component({
   selector: 'app-event-card',
-  imports: [DatePipe],
+  imports: [DatePipe, EventWarningsComponent],
   templateUrl: './event-card.component.html',
   styleUrl: './event-card.component.css',
   standalone: true,
@@ -46,6 +48,18 @@ export class EventCardComponent {
   protected readonly confirmations = CONFIRMATIONS;
   protected readonly pending = signal<ConfirmedAction | null>(null);
   protected readonly period = computed(() => describePeriod(this.event()));
+
+  /** Diffusions à revoir : avant d'annuler ou de supprimer, puis tant que l'événement est annulé. */
+  protected readonly warnings = computed(() => {
+    const { scheduledOccurrences: count, canceled } = this.event();
+
+    if (count === 0 || (!canceled && !this.pending())) {
+      return [];
+    }
+
+    return [`${ scheduledSubject(count, 'l’annonce et partira', 'l’annoncent et partiront') } quand même : `
+      + 'à revoir dans le calendrier.'];
+  });
 
   protected confirm(action: ConfirmedAction): void {
     this.pending.set(null);

@@ -17,6 +17,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { LoaderComponent } from "../../../../core/loader/loader.component";
+import { EventWarningsComponent } from "../../../events/components/event-warnings/event-warnings.component";
+import { eventWarnings, lastDay } from "../../../events/event-warnings";
 import { Publication } from "../../../publications/publication.model";
 import { RepeatFormValue, ScheduleFormValue, ScheduleSlotValue } from "../../occurrence.model";
 import { createRepeatGroup, RepeatFieldsComponent, repeatRule, repeatSummary } from "../repeat-fields/repeat-fields.component";
@@ -50,7 +52,7 @@ function distinctSlots(control: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-schedule-occurrence-modal',
-  imports: [ReactiveFormsModule, LoaderComponent, RepeatFieldsComponent],
+  imports: [ReactiveFormsModule, LoaderComponent, RepeatFieldsComponent, EventWarningsComponent],
   templateUrl: './schedule-occurrence-modal.component.html',
   styleUrl: './schedule-occurrence-modal.component.css',
   standalone: true,
@@ -110,6 +112,26 @@ export class ScheduleOccurrenceModalComponent implements OnInit {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closed.emit();
+  }
+
+  /** Relu à chaque saisie : événement annulé, ou terminé à l'une des dates choisies. */
+  protected warnings(): string[] {
+    const events = this.publication().events;
+
+    if (this.mode() === 'dates') {
+      return eventWarnings(events, this.slots.getRawValue());
+    }
+
+    const { startDate, time, endKind, until } = this.repeat.getRawValue();
+    const warnings = eventWarnings(events, [{ date: startDate, time }]);
+
+    if (warnings.length || !startDate || endKind === 'count') {
+      return warnings;
+    }
+
+    return (events ?? [])
+      .filter((event) => endKind === 'never' || until > lastDay(event))
+      .map((event) => `La répétition continuera après « ${ event.title } ».`);
   }
 
   addSlot(): void {

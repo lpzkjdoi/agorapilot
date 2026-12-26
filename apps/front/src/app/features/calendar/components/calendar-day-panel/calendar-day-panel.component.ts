@@ -7,9 +7,10 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { EventWarningsComponent } from "../../../events/components/event-warnings/event-warnings.component";
 import { DeliveryChannel } from "../../../publications/publication.model";
 import { Occurrence, OccurrenceStatus } from "../../../occurrences/occurrence.model";
-import { failureReason, isModifiable, scheduledTime } from "../../../occurrences/occurrence.utils";
+import { failureReason, isModifiable, occurrenceWarnings, scheduledTime } from "../../../occurrences/occurrence.utils";
 
 export const STATUS_LABELS: Record<OccurrenceStatus, string> = {
   SCHEDULED: 'Programmée',
@@ -32,7 +33,7 @@ const CHANNEL_LABELS: Record<DeliveryChannel, string> = {
  */
 @Component({
   selector: 'app-calendar-day-panel',
-  imports: [DatePipe],
+  imports: [DatePipe, EventWarningsComponent],
   templateUrl: './calendar-day-panel.component.html',
   styleUrl: './calendar-day-panel.component.css',
   standalone: true,
@@ -59,6 +60,7 @@ export class CalendarDayPanelComponent {
   protected readonly channelLabels = CHANNEL_LABELS;
   protected readonly time = scheduledTime;
   protected readonly reason = failureReason;
+  protected readonly warnings = occurrenceWarnings;
 
   protected modifiable(occurrence: Occurrence): boolean {
     return isModifiable(occurrence, this.now());

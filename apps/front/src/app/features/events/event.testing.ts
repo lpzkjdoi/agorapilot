@@ -12,6 +12,7 @@ export function localEvent(overrides: Partial<LocalEvent> = {}): LocalEvent {
     allDay: false,
     canceled: false,
     past: false,
+    scheduledOccurrences: 0,
     ...overrides,
   };
 }

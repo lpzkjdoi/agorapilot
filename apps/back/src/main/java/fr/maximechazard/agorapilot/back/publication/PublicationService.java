@@ -3,6 +3,9 @@ package fr.maximechazard.agorapilot.back.publication;
 import fr.maximechazard.agorapilot.back.campaign.Campaign;
 import fr.maximechazard.agorapilot.back.campaign.CampaignRepository;
 import fr.maximechazard.agorapilot.back.campaign.exceptions.CampaignNotFoundException;
+import fr.maximechazard.agorapilot.back.event.LocalEvent;
+import fr.maximechazard.agorapilot.back.event.LocalEventRepository;
+import fr.maximechazard.agorapilot.back.event.exceptions.LocalEventNotFoundException;
 import fr.maximechazard.agorapilot.back.media.Media;
 import fr.maximechazard.agorapilot.back.media.MediaRepository;
 import fr.maximechazard.agorapilot.back.media.exceptions.MediaNotFoundException;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +37,7 @@ public class PublicationService {
     private final PublicationRepository publicationRepository;
     private final MediaRepository mediaRepository;
     private final CampaignRepository campaignRepository;
+    private final LocalEventRepository localEventRepository;
     private final PublicationOccurrenceService publicationOccurrenceService;
     private final SecurityEventService events;
     private final PublicationMapper mapper;
@@ -41,13 +46,16 @@ public class PublicationService {
      * @param canVerify l'auteur détient {@code publications:verify} ; sans lui, la
      *                  publication ne peut naître que brouillon
      * @throws VerificationNotAllowedException une publication vérifiée demandée sans le droit
+     * @throws LocalEventNotFoundException     un événement annoncé n'existe pas, ou plus
      */
+    @Transactional
     public PublicationDTO create(CreatePublicationRequest request, boolean canVerify) {
         if (request.getStatus() == PublicationStatus.VERIFIED && !canVerify) {
             throw new VerificationNotAllowedException();
         }
 
         Publication publication = new Publication(request.getContent(), request.getStatus());
+        announce(publication, request.getEventIds());
         return mapper.toDTO(publicationRepository.save(publication));
     }
 
@@ -66,9 +74,11 @@ public class PublicationService {
      * Sans {@code publications:verify}, le statut ne peut pas changer, et
      * modifier le texte d'une publication vérifiée la repasse en brouillon : ce
      * qui a été vérifié, c'est l'ancien texte. Ses diffusions programmées ne
-     * partiront pas tant qu'elle n'est pas vérifiée à nouveau.
+     * partiront pas tant qu'elle n'est pas vérifiée à nouveau. Les événements
+     * annoncés, eux, ne sont pas diffusés : les changer n'y touche pas.
      *
      * @throws VerificationNotAllowedException un changement de statut demandé sans le droit
+     * @throws LocalEventNotFoundException     un événement annoncé n'existe pas, ou plus
      */
     @Transactional
     public PublicationDTO update(Long publicationId, UpdatePublicationRequest request, boolean canVerify) {
@@ -81,6 +91,7 @@ public class PublicationService {
         boolean contentChanged = !publication.getContent().equals(request.getContent());
         publication.setContent(request.getContent());
         publication.setStatus(request.getStatus());
+        announce(publication, request.getEventIds());
 
         if (contentChanged && !canVerify) {
             publication.setStatus(PublicationStatus.DRAFT);
@@ -212,6 +223,23 @@ public class PublicationService {
      */
     private Publication saveAndAudit(Publication publication) {
         return publicationRepository.saveAndFlush(publication);
+    }
+
+    /** Remplace les événements annoncés ; {@code null} n'y touche pas. */
+    private void announce(Publication publication, List<Long> eventIds) {
+        if (eventIds == null) {
+            return;
+        }
+
+        // Tous résolus avant de modifier quoi que ce soit.
+        Set<LocalEvent> events = new LinkedHashSet<>();
+        for (Long eventId : eventIds) {
+            events.add(localEventRepository.findByIdAndArchivedFalse(eventId)
+                    .orElseThrow(() -> new LocalEventNotFoundException(eventId)));
+        }
+
+        publication.getEvents().retainAll(events);
+        publication.getEvents().addAll(events);
     }
 
     /** Une publication archivée est traitée comme absente. */

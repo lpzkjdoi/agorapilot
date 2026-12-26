@@ -17,6 +17,8 @@ import {
 } from "@angular/forms";
 import { LoaderComponent } from "../../../../core/loader/loader.component";
 import { EventFormValue, LocalEvent, LocalEventRequest } from "../../event.model";
+import { scheduledSubject } from "../../event-warnings";
+import { EventWarningsComponent } from "../event-warnings/event-warnings.component";
 import { endOf, startOf, toEventRequest, toFormValue } from "../../event.utils";
 
 /** Début complet, fin complète ou absente, et fin jamais avant le début. */
@@ -41,7 +43,7 @@ function validPeriod(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-event-form-modal',
-  imports: [ReactiveFormsModule, LoaderComponent],
+  imports: [ReactiveFormsModule, LoaderComponent, EventWarningsComponent],
   templateUrl: './event-form-modal.component.html',
   styleUrl: './event-form-modal.component.css',
   standalone: true,
@@ -83,6 +85,23 @@ export class EventFormModalComponent implements OnInit {
   protected get startTouched(): boolean {
     const { startDate, startTime } = this.form.controls;
     return startDate.touched && (this.form.controls.allDay.value || startTime.touched);
+  }
+
+  /** Relu à chaque saisie : l'événement change de date alors que des diffusions l'annoncent. */
+  protected warnings(): string[] {
+    const event = this.event();
+
+    if (!event?.scheduledOccurrences || this.form.invalid) {
+      return [];
+    }
+
+    const { startsAt, endsAt, allDay } = toEventRequest(this.form.getRawValue());
+    const moved = startsAt !== event.startsAt || endsAt !== event.endsAt || allDay !== event.allDay;
+
+    return moved
+      ? [`${ scheduledSubject(event.scheduledOccurrences, 'annonce', 'annoncent') } cet événement : `
+        + 'vérifiez leur texte et leur date, rien ne sera modifié automatiquement.']
+      : [];
   }
 
   /** La modale n'est rendue que lorsqu'elle est ouverte : la touche Échap la ferme. */

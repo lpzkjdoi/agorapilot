@@ -14,6 +14,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { LoaderComponent } from "../../../../core/loader/loader.component";
+import { EventWarningsComponent } from "../../../events/components/event-warnings/event-warnings.component";
+import { eventWarnings } from "../../../events/event-warnings";
 import { Occurrence } from "../../../occurrences/occurrence.model";
 import { failureReason, toIsoDate } from "../../../occurrences/occurrence.utils";
 import { RescheduleIntent } from "../edit-occurrence-modal/edit-occurrence-modal.component";
@@ -30,7 +32,7 @@ import { RescheduleIntent } from "../edit-occurrence-modal/edit-occurrence-modal
  */
 @Component({
   selector: 'app-retry-occurrence-modal',
-  imports: [ReactiveFormsModule, DatePipe, LoaderComponent],
+  imports: [ReactiveFormsModule, DatePipe, LoaderComponent, EventWarningsComponent],
   templateUrl: './retry-occurrence-modal.component.html',
   styleUrl: './retry-occurrence-modal.component.css',
   standalone: true,
@@ -62,6 +64,11 @@ export class RetryOccurrenceModalComponent implements OnInit {
     if (date) {
       this.form.controls.date.setValue(date);
     }
+  }
+
+  /** Relu à chaque saisie : événement annulé, ou terminé à la date choisie. */
+  protected warnings(): string[] {
+    return eventWarnings(this.occurrence().publication.events, [this.form.getRawValue()]);
   }
 
   @HostListener('document:keydown.escape')

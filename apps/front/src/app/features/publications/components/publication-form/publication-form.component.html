@@ -16,6 +16,10 @@
     </div>
   </div>
 
+  @if (events(); as choices) {
+    <app-event-picker [events]="choices" [(selectedIds)]="eventIds" />
+  }
+
   @if (canVerify()) {
     <label class="publication-form-checkbox" for="status">
       <input id="status" formControlName="status" type="checkbox">

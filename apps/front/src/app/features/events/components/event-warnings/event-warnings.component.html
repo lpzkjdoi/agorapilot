@@ -1,0 +1,6 @@
+<!-- La zone existe avant ses messages : les lecteurs d'écran annoncent alors leur arrivée. -->
+<div role="status">
+  @for (message of messages(); track message) {
+    <p class="event-warning"><span aria-hidden="true">⚠</span> {{ message }}</p>
+  }
+</div>

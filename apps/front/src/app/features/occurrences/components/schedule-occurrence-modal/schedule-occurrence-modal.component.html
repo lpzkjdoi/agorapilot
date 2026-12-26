@@ -110,6 +110,8 @@
       }
     </fieldset>
 
+    <app-event-warnings [messages]="warnings()" />
+
     <div class="modal-actions">
       <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
         Annuler

@@ -56,7 +56,7 @@ class PublicationOccurrenceControllerTest {
                 LocalDateTime.of(2026, 8, 22, 18, 20, 5),
                 false,
                 status,
-                new PublicationDTO(1L, "Test création publication", PublicationStatus.VERIFIED, List.of(), null,
+                new PublicationDTO(1L, "Test création publication", PublicationStatus.VERIFIED, List.of(), null, List.of(),
                         null, null, null, null),
                 List.of(new PublicationDeliveryDTO(
                         1L, 1L, DeliveryChannel.FACEBOOK, deliveryStatus,

@@ -125,4 +125,28 @@ describe('EventFormModalComponent', () => {
 
     expect(closed).toHaveBeenCalledTimes(2);
   });
+
+  it('should warn when moving an event that diffusions announce', () => {
+    const { fixture, compiled, fill } = render(localEvent({ scheduledOccurrences: 2 }));
+    const warning = () => {
+      fixture.detectChanges();
+      return compiled.querySelector('.event-warning')?.textContent;
+    };
+
+    fill('title', 'Grand concert');
+    expect(warning()).toBeUndefined();
+    fill('start-date', '2027-01-23');
+    expect(warning()).toContain('2 diffusions programmées annoncent cet événement');
+    fill('start-date', '2027-01-16');
+    expect(warning()).toBeUndefined();
+  });
+
+  it('should not warn when moving an event that no diffusion announces', () => {
+    const { fixture, compiled, fill } = render(localEvent());
+
+    fill('start-date', '2027-01-23');
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.event-warning')).toBeNull();
+  });
 });

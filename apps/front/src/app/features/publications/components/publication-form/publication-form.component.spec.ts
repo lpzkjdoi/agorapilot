@@ -1,6 +1,11 @@
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { localEvent } from '../../../events/event.testing';
 import { TestBed } from '@angular/core/testing';
 import { CreatePublicationFormValue } from '../../publication.model';
 import { PublicationFormComponent } from './publication-form.component';
+
+registerLocaleData(localeFr, 'fr-FR');
 
 describe('PublicationFormComponent', () => {
   beforeEach(async () => {
@@ -187,6 +192,56 @@ describe('PublicationFormComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.componentInstance.form.controls.status.value).toBe(true);
+    });
+  });
+
+  describe('événements annoncés', () => {
+    function create(eventIds?: number[]) {
+      const fixture = TestBed.createComponent(PublicationFormComponent);
+      fixture.componentRef.setInput('events', [localEvent(), localEvent({ id: 2, title: 'Marché' })]);
+      if (eventIds) {
+        fixture.componentRef.setInput('initialValue', { content: 'Ce week-end', status: false, eventIds });
+      }
+      fixture.detectChanges();
+      const emitted: CreatePublicationFormValue[] = [];
+      fixture.componentInstance.submitted.subscribe((value) => emitted.push(value));
+      const boxes = () => Array.from((fixture.nativeElement as HTMLElement)
+        .querySelectorAll<HTMLInputElement>('app-event-picker input[type="checkbox"]'));
+      return { fixture, emitted, boxes };
+    }
+
+    it('should send the chosen events, then start again from none', () => {
+      const { fixture, emitted, boxes } = create();
+
+      fixture.componentInstance.form.controls.content.setValue('Ce week-end');
+      boxes()[1].click();
+      fixture.detectChanges();
+      fixture.componentInstance.onSubmit();
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([{ content: 'Ce week-end', status: true, eventIds: [2] }]);
+      expect(boxes().map((box) => box.checked)).toEqual([false, false]);
+    });
+
+    it('should start from the events already announced', () => {
+      const { fixture, emitted, boxes } = create([2]);
+      expect(boxes().map((box) => box.checked)).toEqual([false, true]);
+
+      boxes()[1].click();
+      fixture.componentInstance.onSubmit();
+
+      expect(emitted[0].eventIds).toEqual([]);
+    });
+
+    it('should neither offer nor send events it could not load', () => {
+      const { fixture, emitted } = create([2]);
+      fixture.componentRef.setInput('events', null);
+      fixture.detectChanges();
+
+      fixture.componentInstance.onSubmit();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-event-picker')).toBeNull();
+      expect(emitted[0]).not.toHaveProperty('eventIds');
     });
   });
 });

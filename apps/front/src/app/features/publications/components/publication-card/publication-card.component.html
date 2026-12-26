@@ -87,6 +87,17 @@
       </span>
     }
 
+    @if (publication().events?.length) {
+      <ul class="event-tags" aria-label="Événements annoncés">
+        @for (event of publication().events; track event.id) {
+          <li class="event-tag" [class.event-tag-canceled]="event.canceled">
+            <span class="event-tag-title">{{ event.title }}</span>
+            · {{ event.canceled ? 'annulé' : (event.startsAt | date: 'd MMM' : undefined : 'fr-FR') }}
+          </li>
+        }
+      </ul>
+    }
+
     <ng-template #campaignIcon>
       <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

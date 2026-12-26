@@ -126,10 +126,10 @@ ne rien perdre.
 - [ ] Appliquer Prettier au code front et le vérifier en CI (installé, scripts `format` / `format:check` présents, mais 136 fichiers non conformes)
 - [x] Fournir un `.env.example` pour le développement local, avec `AGORAPILOT_ADMIN_USERNAME` / `AGORAPILOT_ADMIN_PASSWORD` : sans eux, une base locale vide n'a aucun compte (2026-12-17, cf. [changelog](docs/changelog/2026-12-17-env-example-local.md))
 - [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre :
-  - [ ] **Entité « Événement »** (cadrée le 2026-12-26, cf. [cadrage](docs/proposals/2026-12-26-entite-evenement.md)) : ce qui a lieu (concert, marché, cérémonie…), avec sa date et son lieu, relié aux publications qui l'annoncent, sans lien avec les campagnes. Préalable aux fonctionnalités IA ci-dessous
+  - [x] **Entité « Événement »** (cadrée le 2026-12-26, cf. [cadrage](docs/proposals/2026-12-26-entite-evenement.md)) : ce qui a lieu (concert, marché, cérémonie…), avec sa date et son lieu, relié aux publications qui l'annoncent, sans lien avec les campagnes. Préalable aux fonctionnalités IA ci-dessous
     - [x] table, API et droits (2026-12-26, cf. [changelog](docs/changelog/2026-12-26-evenements-back.md))
     - [x] page « Événements », et attribution des droits `events:*` aux comptes existants avec la page « Comptes » (2026-12-26, cf. [changelog](docs/changelog/2026-12-26-page-evenements.md))
-    - [ ] lien avec les publications : sélecteur et avertissements
+    - [x] lien avec les publications : sélecteur et avertissements (2026-12-26, cf. [changelog](docs/changelog/2026-12-26-evenements-publications.md))
   - [ ] **Résumé du week-end** : au clic d'un bouton, générer à partir d'un modèle (template) un résumé des actions et événements du week-end — nécessite l'entité Événement
   - [ ] **Aide à la rédaction** : générer, résumer ou reformuler le texte d'une publication, à la création comme à la modification
   - [ ] **Traitement des mails reçus** : à la réception d'un mail, lire le texte et récupérer les affiches pour préparer en brouillon une publication et/ou une campagne dédiée (cf. la proposition : mail traité comme une entrée non fiable, visuels traités par le backend, rien ne part sans validation)

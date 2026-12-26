@@ -1,3 +1,4 @@
+import { localEvent } from '../../../events/event.testing';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -216,5 +217,15 @@ describe('CalendarDayPanelComponent', () => {
       render([occurrence()]);
       expect(element.querySelector('.day-panel-stop')).toBeNull();
     });
+  });
+
+  it('should warn about a diffusion that comes after its event', () => {
+    const publication = { ...occurrence().publication, events: [localEvent({ startsAt: '2026-10-02T20:00:00' })] };
+
+    render([occurrence({ publication })]);
+    expect(element.querySelector('.event-warning')?.textContent).toContain('« Concert » sera déjà terminé le 03/10/2026.');
+
+    render([occurrence({ publication, status: 'PUBLISHED' })]);
+    expect(element.querySelector('.event-warning')).toBeNull();
   });
 });

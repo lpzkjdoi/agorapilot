@@ -92,4 +92,21 @@ describe('EventCardComponent', () => {
 
     expect(Array.from(compiled.querySelectorAll('button')).every((b) => b.disabled)).toBe(true);
   });
+
+  it('should warn about the diffusions left before canceling or deleting', () => {
+    const { compiled, click } = render(localEvent({ scheduledOccurrences: 2 }));
+    expect(compiled.querySelector('.event-warning')).toBeNull();
+
+    click('Annuler l’événement');
+    expect(compiled.querySelector('.event-warning')?.textContent)
+      .toContain('2 diffusions programmées l’annoncent et partiront quand même');
+    click('Retour');
+    expect(compiled.querySelector('.event-warning')).toBeNull();
+  });
+
+  it('should keep warning as long as a canceled event has diffusions left', () => {
+    expect(render(localEvent({ canceled: true, scheduledOccurrences: 1 }), false).compiled.querySelector('.event-warning')?.textContent)
+      .toContain('Une diffusion programmée l’annonce et partira quand même');
+    expect(render(localEvent({ canceled: true })).compiled.querySelector('.event-warning')).toBeNull();
+  });
 });

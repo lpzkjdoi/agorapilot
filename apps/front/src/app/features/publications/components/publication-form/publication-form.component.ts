@@ -4,6 +4,7 @@ import {
   input,
   OnInit,
   output,
+  signal,
 } from '@angular/core';
 import {
   FormControl,
@@ -12,6 +13,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { LoaderComponent } from "../../../../core/loader/loader.component";
+import { EventPickerComponent } from "../../../events/components/event-picker/event-picker.component";
+import { LocalEvent } from "../../../events/event.model";
 import { CreatePublicationFormValue } from "../../publication.model";
 
 @Component({
@@ -19,6 +22,7 @@ import { CreatePublicationFormValue } from "../../publication.model";
   imports: [
     ReactiveFormsModule,
     LoaderComponent,
+    EventPickerComponent,
   ],
   templateUrl: './publication-form.component.html',
   styleUrl: './publication-form.component.css',
@@ -40,6 +44,11 @@ export class PublicationFormComponent implements OnInit {
    * statut reste celui de départ : brouillon pour une création.
    */
   readonly canVerify = input(true);
+
+  /** Événements à proposer ; `null` (droit absent, chargement en échec) masque le choix. */
+  readonly events = input<LocalEvent[] | null>(null);
+
+  protected readonly eventIds = signal<number[]>([]);
 
   readonly submitted = output<CreatePublicationFormValue>();
   readonly cancelled = output<void>();
@@ -63,7 +72,8 @@ export class PublicationFormComponent implements OnInit {
     const initial = this.initialValue();
 
     if (initial) {
-      this.form.setValue(initial);
+      this.form.setValue({ content: initial.content, status: initial.status });
+      this.eventIds.set(initial.eventIds ?? []);
     } else if (!this.canVerify()) {
       this.form.controls.status.setValue(false);
     }
@@ -80,10 +90,14 @@ export class PublicationFormComponent implements OnInit {
       return;
     }
 
-    this.submitted.emit(this.form.getRawValue());
+    this.submitted.emit({
+      ...this.form.getRawValue(),
+      ...(this.events() && { eventIds: this.eventIds() }),
+    });
 
     if (!this.editing) {
       this.form.reset({ content: '', status: this.canVerify() });
+      this.eventIds.set([]);
     }
   }
 

@@ -1,3 +1,4 @@
+import { localEvent } from '../../../events/event.testing';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -118,5 +119,19 @@ describe('RetryOccurrenceModalComponent', () => {
     element.querySelector<HTMLButtonElement>('.modal-backdrop')!.click();
 
     expect(closed).toHaveBeenCalledTimes(2);
+  });
+
+  it('should warn, without blocking, when the chosen day comes after the event', () => {
+    render(failed({ publication: { ...failed().publication, events: [localEvent()] } }));
+    expect(element.querySelector('.event-warning')).toBeNull();
+
+    const date = element.querySelector<HTMLInputElement>('#retry-date')!;
+    date.value = '2027-01-20';
+    date.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('.event-warning')?.textContent).toContain('« Concert » sera déjà terminé le 20/01/2027.');
+    component.onSubmit();
+    expect(emitted).toEqual([expect.objectContaining({ date: '2027-01-20' })]);
   });
 });

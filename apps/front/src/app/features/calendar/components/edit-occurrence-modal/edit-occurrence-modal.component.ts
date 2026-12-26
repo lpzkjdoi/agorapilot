@@ -15,6 +15,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { LoaderComponent } from "../../../../core/loader/loader.component";
+import { EventWarningsComponent } from "../../../events/components/event-warnings/event-warnings.component";
+import { eventWarnings } from "../../../events/event-warnings";
 import { Occurrence } from "../../../occurrences/occurrence.model";
 import { scheduledDay, scheduledTime, toIsoDate } from "../../../occurrences/occurrence.utils";
 
@@ -31,7 +33,7 @@ export interface RescheduleIntent {
  */
 @Component({
   selector: 'app-edit-occurrence-modal',
-  imports: [ReactiveFormsModule, DatePipe, LoaderComponent],
+  imports: [ReactiveFormsModule, DatePipe, LoaderComponent, EventWarningsComponent],
   templateUrl: './edit-occurrence-modal.component.html',
   styleUrl: './edit-occurrence-modal.component.css',
   standalone: true,
@@ -65,6 +67,11 @@ export class EditOccurrenceModalComponent implements OnInit {
       // Vide pour une heure automatique : l'enregistrer telle quelle la laisse automatique.
       time: occurrence.pinned ? scheduledTime(occurrence) : '',
     });
+  }
+
+  /** Relu à chaque saisie : événement annulé, ou terminé à la date choisie. */
+  protected warnings(): string[] {
+    return eventWarnings(this.occurrence().publication.events, [this.form.getRawValue()]);
   }
 
   @HostListener('document:keydown.escape')

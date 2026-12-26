@@ -1,3 +1,4 @@
+import { localEvent } from '../../../events/event.testing';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { provideHttpClient, withXhr } from '@angular/common/http';
@@ -464,5 +465,17 @@ describe('PublicationCardComponent', () => {
       );
       expect(button?.getAttribute('aria-label')).toBe('Supprimer');
     }
+  });
+
+  it('should show the events it announces, and which ones are canceled', async () => {
+    const fixture = await render({
+      ...draft,
+      events: [localEvent(), localEvent({ id: 2, title: 'Bal', canceled: true })],
+    });
+    const tags = Array.from(el(fixture).querySelectorAll('.event-tag'));
+
+    expect(tags.map((tag) => tag.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Concert · 16 janv.', 'Bal · annulé']);
+    expect(tags.map((tag) => tag.classList.contains('event-tag-canceled'))).toEqual([false, true]);
+    expect(el(await render(draft)).querySelector('.event-tags')).toBeNull();
   });
 });

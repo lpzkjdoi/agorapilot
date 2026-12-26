@@ -1,5 +1,6 @@
 package fr.maximechazard.agorapilot.back.event;
 
+import fr.maximechazard.agorapilot.back.event.LocalEventRepository.ScheduledOccurrences;
 import fr.maximechazard.agorapilot.back.event.dtos.LocalEventDTO;
 import fr.maximechazard.agorapilot.back.event.exceptions.LocalEventNotFoundException;
 import fr.maximechazard.agorapilot.back.event.exceptions.LocalEventStateException;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Un événement archivé est traité partout comme inexistant : {@code 404} en
@@ -26,7 +29,12 @@ public class LocalEventService {
     /** Tous les événements, passés compris, dans l'ordre chronologique. */
     @Transactional(readOnly = true)
     public List<LocalEventDTO> getAll() {
-        return repository.findAllByArchivedFalseOrderByStartsAtAscIdAsc().stream().map(this::toDTO).toList();
+        Map<Long, Long> scheduled = repository.countScheduledOccurrences().stream()
+                .collect(Collectors.toMap(ScheduledOccurrences::getEventId, ScheduledOccurrences::getTotal));
+
+        return repository.findAllByArchivedFalseOrderByStartsAtAscIdAsc().stream()
+                .map(event -> toDTO(event, scheduled.getOrDefault(event.getId(), 0L)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -98,9 +106,13 @@ public class LocalEventService {
     }
 
     private LocalEventDTO toDTO(LocalEvent event) {
+        return toDTO(event, repository.countScheduledOccurrencesOf(event.getId()));
+    }
+
+    private LocalEventDTO toDTO(LocalEvent event, long scheduledOccurrences) {
         return new LocalEventDTO(event.getId(), event.getTitle(), event.getDescription(), event.getLocation(),
                 event.getStartsAt(), event.getEndsAt(), event.isAllDay(), event.isCanceled(),
-                event.isPastAt(LocalDateTime.now(clock)),
+                event.isPastAt(LocalDateTime.now(clock)), scheduledOccurrences,
                 event.getCreatedAt(), event.getCreatedBy(), event.getUpdatedAt(), event.getUpdatedBy());
     }
 }
