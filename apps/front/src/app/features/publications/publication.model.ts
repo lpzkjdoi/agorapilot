@@ -1,3 +1,5 @@
+import { AnnouncedEvent } from "../events/event.model";
+
 export type PublicationStatus = 'DRAFT' | 'VERIFIED';
 
 /** Campagne telle qu'affichée sur une publication (badge de la carte). */
@@ -31,6 +33,9 @@ export interface Publication {
   /** Campagne de rattachement, `null` si la publication n'en a pas. */
   campaign: PublicationCampaign | null,
 
+  /** Événements annoncés, dans l'ordre chronologique. */
+  events?: AnnouncedEvent[],
+
   // Traçabilité. Optionnels : une publication antérieure n'a pas d'auteur, et les
   // cartes se replient proprement sans eux.
   createdAt?: string | null,
@@ -41,10 +46,13 @@ export interface Publication {
   updatedBy?: string | null,
 }
 
-export type CreatePublicationRequest = Pick<Publication, 'content' | 'status'>
+export type CreatePublicationRequest = Pick<Publication, 'content' | 'status'> & { eventIds?: number[] }
 
-/** Corps de `PUT /api/publications/{id}` : remplacement complet du texte et du statut. */
-export type UpdatePublicationRequest = Pick<Publication, 'content' | 'status'>
+/**
+ * Corps de `PUT /api/publications/{id}` : remplacement complet du texte et du
+ * statut, et des événements annoncés si `eventIds` est présent.
+ */
+export type UpdatePublicationRequest = CreatePublicationRequest
 
 /** Corps de `PUT /api/publications/{id}/campaign` : `null` détache la publication. */
 export interface SetPublicationCampaignRequest {
@@ -54,6 +62,8 @@ export interface SetPublicationCampaignRequest {
 export interface CreatePublicationFormValue {
   content: Publication['content']
   status: boolean
+  /** Absent quand le choix n'est pas proposé : les événements annoncés ne changent alors pas. */
+  eventIds?: number[]
 }
 
 /** Canaux de diffusion connus du back (`DeliveryChannel`). */

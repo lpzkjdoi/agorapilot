@@ -27,6 +27,9 @@
   @if (occurrence().seriesId) {
     <span class="chip-series" aria-label="Répétée">↻</span>
   }
+  @if (warnings().length) {
+    <span class="chip-warning" role="img" aria-label="À vérifier">⚠</span>
+  }
   <span class="chip-time">{{ time() }}</span>
   <span class="chip-content">{{ occurrence().publication.content }}</span>
 </span>

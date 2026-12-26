@@ -175,6 +175,7 @@ describe('routes', () => {
 
     // La page charge la liste et les campagnes dès son initialisation ; les
     // requêtes sont consommées ici pour que `verify()` reste vert.
+    httpTesting.expectOne('/api/events').flush([]);
     httpTesting.expectOne('/api/publications');
     httpTesting.expectOne('/api/campaigns');
     httpTesting.verify();

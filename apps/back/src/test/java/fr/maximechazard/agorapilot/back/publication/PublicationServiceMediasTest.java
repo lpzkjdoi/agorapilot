@@ -47,7 +47,7 @@ class PublicationServiceMediasTest {
     @BeforeEach
     void setUp() {
         service = new PublicationService(
-                publicationRepository, mediaRepository, campaignRepository, null, null, new PublicationMapper(new MediaMapper()));
+                publicationRepository, mediaRepository, campaignRepository, null, null, null, new PublicationMapper(new MediaMapper()));
         publication = new Publication("Marché de producteurs", PublicationStatus.DRAFT);
         publication.setId(PUBLICATION_ID);
     }

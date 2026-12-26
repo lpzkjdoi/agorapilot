@@ -11,7 +11,12 @@ export interface LocalEvent {
   canceled: boolean
   /** Déduit des dates par le back. */
   past: boolean
+  /** Diffusions encore programmées des publications qui l'annoncent. */
+  scheduledOccurrences: number
 }
+
+/** L'événement tel que le porte une publication qui l'annonce (`PublicationEventDTO`). */
+export type AnnouncedEvent = Pick<LocalEvent, 'id' | 'title' | 'startsAt' | 'endsAt' | 'allDay' | 'canceled'>;
 
 /** Corps de `POST /api/events` et de `PUT /api/events/{id}`. */
 export interface LocalEventRequest {

@@ -52,6 +52,8 @@
           <p class="day-panel-reason">Motif : {{ why }}</p>
         }
 
+        <app-event-warnings [messages]="warnings(occurrence)" />
+
         @if (occurrence.held) {
           <p class="day-panel-note day-panel-held">
             Retenue par la suspension du canal : elle partira à la reprise des diffusions, ou passera en échec

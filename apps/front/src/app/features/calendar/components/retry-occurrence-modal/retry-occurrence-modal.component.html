@@ -59,6 +59,8 @@
       publication du jour. Une heure saisie est fixée et ne bougera plus.
     </p>
 
+    <app-event-warnings [messages]="warnings()" />
+
     <div class="modal-actions">
       <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
         Fermer

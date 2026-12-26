@@ -1,3 +1,4 @@
+import { localEvent } from "../events/event.testing";
 import { registerLocaleData } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
 import localeFr from "@angular/common/locales/fr";
@@ -6,6 +7,7 @@ import {
   apiErrorMessage,
   failureReason,
   isModifiable,
+  occurrenceWarnings,
   scheduledDay,
   scheduledMessage,
   scheduledTime,
@@ -113,5 +115,13 @@ describe('occurrence utils', () => {
         occurrence({ id: 2, scheduledAt: '2026-10-10T12:00:00', pinned: true }),
       ])).toBe('2 diffusions programmées : 03/10/2026, 10/10/2026.');
     });
+  });
+
+  it('should only warn about the events of a diffusion still to come', () => {
+    const publication = { ...occurrence().publication, events: [localEvent({ canceled: true })] };
+
+    expect(occurrenceWarnings(occurrence({ publication }))).toEqual(['« Concert » est annulé.']);
+    expect(occurrenceWarnings(occurrence({ publication, status: 'FAILED' }))).toEqual([]);
+    expect(occurrenceWarnings(occurrence())).toEqual([]);
   });
 });

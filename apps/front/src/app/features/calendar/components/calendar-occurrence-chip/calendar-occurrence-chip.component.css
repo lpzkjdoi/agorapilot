@@ -47,6 +47,7 @@
   font-weight: 700;
 }
 
+.chip-warning,
 .chip-series {
   flex-shrink: 0;
   font-size: 11px;

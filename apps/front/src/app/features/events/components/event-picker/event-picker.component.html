@@ -1,0 +1,35 @@
+<fieldset class="event-picker">
+  <legend>Événements annoncés (facultatif)</legend>
+
+  @if (empty()) {
+    <p class="event-picker-hint">Aucun événement à venir. Ils se créent depuis la page « Événements ».</p>
+  } @else {
+    @if (searchable()) {
+      <!-- Entrée enverrait le formulaire qui contient ce champ. -->
+      <input class="event-picker-search"
+             type="search"
+             placeholder="Rechercher un titre ou un lieu…"
+             aria-label="Rechercher un événement à annoncer"
+             (input)="onSearch($event)"
+             (keydown.enter)="$event.preventDefault()"
+      >
+    }
+    <ul class="event-picker-list">
+      @for (event of visible(); track event.id) {
+        <li>
+          <label class="event-picker-option">
+            <input type="checkbox" [checked]="selectedIds().includes(event.id)" (change)="toggle(event.id)">
+            <span>
+              {{ event.title }}
+              <span class="event-picker-hint">
+                {{ event.period }}{{ event.canceled ? ' · annulé' : event.past ? ' · passé' : '' }}
+              </span>
+            </span>
+          </label>
+        </li>
+      } @empty {
+        <li class="event-picker-hint">Aucun événement ne correspond à cette recherche.</li>
+      }
+    </ul>
+  }
+</fieldset>

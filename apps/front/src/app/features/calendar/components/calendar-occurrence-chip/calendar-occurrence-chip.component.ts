@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { Occurrence } from "../../../occurrences/occurrence.model";
-import { failureReason, scheduledTime } from "../../../occurrences/occurrence.utils";
+import { failureReason, occurrenceWarnings, scheduledTime } from "../../../occurrences/occurrence.utils";
 import { OCCURRENCE_DRAG_TYPE } from "../../calendar.utils";
 
 const STATUS_LABELS = {
@@ -42,7 +42,9 @@ export class CalendarOccurrenceChipComponent {
   /** Une diffusion multi-canal prend la teinte de son premier canal. */
   readonly channel = computed(() => this.occurrence().deliveries[0]?.channel ?? 'FACEBOOK');
 
-  /** Infobulle : le contenu complet, le statut, et le motif d'un échec. */
+  readonly warnings = computed(() => occurrenceWarnings(this.occurrence()));
+
+  /** Infobulle : le contenu complet, le statut, le motif d'un échec et les avertissements. */
   readonly tooltip = computed(() => {
     const occurrence = this.occurrence();
     const reason = failureReason(occurrence);
@@ -55,6 +57,7 @@ export class CalendarOccurrenceChipComponent {
         : `Diffusion ${ STATUS_LABELS[occurrence.status] } (${ how })`,
       occurrence.seriesId ? 'Fait partie d’une répétition' : null,
       reason ? `Motif : ${ reason }` : null,
+      ...this.warnings(),
     ].filter(Boolean).join('\n');
   });
 

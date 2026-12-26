@@ -1,3 +1,5 @@
+import { localEvent } from '../../../events/event.testing';
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Publication } from '../../../publications/publication.model';
 import { MAX_SLOTS, ScheduleOccurrenceModalComponent } from './schedule-occurrence-modal.component';
@@ -249,6 +251,41 @@ describe('ScheduleOccurrenceModalComponent', () => {
       modal.detectChanges();
 
       expect(modal.componentInstance.repeat.controls.endKind.value).toBe('never');
+    });
+  });
+
+  describe('avertissements sur les événements annoncés', () => {
+    const warnings = () => {
+      // Les valeurs sont posées par le code : sans saisie réelle, la vue ne se sait pas à relire.
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      return Array.from(element.querySelectorAll('.event-warning')).map((p) => p.textContent!.trim());
+    };
+
+    beforeEach(() => fixture.componentRef.setInput('publication', { ...publication, events: [localEvent()] }));
+
+    it('should point at the dates that come after the event', () => {
+      expect(warnings()).toEqual([]);
+
+      component.slots.at(0).setValue({ date: '2027-01-15', time: '' });
+      component.addSlot();
+      component.slots.at(1).setValue({ date: '2027-01-17', time: '' });
+
+      expect(warnings()).toEqual(['⚠ « Concert » sera déjà terminé le 17/01/2027.']);
+    });
+
+    it('should warn when a repetition outlives the event', () => {
+      element.querySelector<HTMLButtonElement>('.schedule-mode-repeat')!.click();
+      expect(warnings()).toEqual([]);
+
+      component.repeat.patchValue({ startDate: '2027-01-02' });
+      expect(warnings()).toEqual(['⚠ La répétition continuera après « Concert ».']);
+
+      component.repeat.patchValue({ endKind: 'until', until: '2027-01-16' });
+      expect(warnings()).toEqual([]);
+
+      component.repeat.patchValue({ startDate: '2027-01-20', until: '2027-02-20' });
+      expect(warnings()).toEqual(['⚠ « Concert » sera déjà terminé le 20/01/2027.']);
     });
   });
 });

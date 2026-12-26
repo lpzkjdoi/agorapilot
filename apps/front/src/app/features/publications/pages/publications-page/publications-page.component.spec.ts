@@ -6,6 +6,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ChannelSuspensionsService } from '../../../../core/channel-suspensions/channel-suspensions.service';
 import { NotificationService } from '../../../../core/notifications/notification.service';
+import { LocalEvent } from '../../../events/event.model';
+import { localEvent } from '../../../events/event.testing';
 import { Campaign } from '../../../campaigns/campaign.model';
 import { Publication } from '../../publication.model';
 import { PublicationCardComponent } from '../../components/publication-card/publication-card.component';
@@ -93,11 +95,13 @@ describe('PublicationsPageComponent', () => {
     notifications = TestBed.inject(NotificationService);
   });
 
-  /** Crée la page et répond aux deux requêtes émises à l'initialisation. */
-  function render(list: Publication[] = publications): ComponentFixture<PublicationsPageComponent> {
+  /** Crée la page et répond aux requêtes émises à l'initialisation. */
+  function render(list: Publication[] = publications, events: LocalEvent[] | null = null): ComponentFixture<PublicationsPageComponent> {
     const fixture = TestBed.createComponent(PublicationsPageComponent);
 
     httpTesting.expectOne('/api/publications').flush(list);
+    // Demandés seulement avec le droit de les voir.
+    httpTesting.match('/api/events').forEach((request) => request.flush(events));
     httpTesting.expectOne('/api/campaigns').flush(campaigns);
 
     fixture.detectChanges();
@@ -696,6 +700,7 @@ describe('PublicationsPageComponent', () => {
       function openRepeat() {
         const fixture = TestBed.createComponent(PublicationsPageComponent);
         httpTesting.expectOne('/api/publications').flush(publications);
+        httpTesting.expectOne('/api/events').flush([]);
         httpTesting
           .expectOne('/api/campaigns')
           .flush([{ ...campaigns[0], endDate: '2027-03-31T00:00:00' }]);
@@ -779,6 +784,7 @@ describe('PublicationsPageComponent', () => {
     expect(compiled.querySelector('app-publication-card')).toBeNull();
 
     httpTesting.expectOne('/api/publications').flush(publications);
+    httpTesting.expectOne('/api/events').flush([]);
     httpTesting.expectOne('/api/campaigns').flush(campaigns);
     fixture.detectChanges();
 
@@ -850,6 +856,7 @@ describe('PublicationsPageComponent', () => {
       status: 500,
       statusText: 'Server Error',
     });
+    httpTesting.expectOne('/api/events').flush([]);
     httpTesting.expectOne('/api/campaigns').flush(campaigns);
     fixture.detectChanges();
 
@@ -1200,6 +1207,46 @@ describe('PublicationsPageComponent', () => {
           message: expect.stringContaining('repassée en brouillon'),
         }),
       ]);
+    });
+  });
+
+  describe('événements annoncés', () => {
+    it('should create a publication along with its events, then replace them', () => {
+      const fixture = render(publications, [localEvent(), localEvent({ id: 2, title: 'Marché' })]);
+      const compiled = fixture.nativeElement as HTMLElement;
+      const boxes = () => compiled.querySelectorAll<HTMLInputElement>('app-event-picker input[type="checkbox"]');
+
+      compiled.querySelector<HTMLButtonElement>('.publications-create')!.click();
+      fixture.detectChanges();
+      const textarea = compiled.querySelector('textarea')!;
+      textarea.value = 'Ce week-end';
+      textarea.dispatchEvent(new Event('input'));
+      boxes()[0].click();
+      compiled.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+      const created = httpTesting.expectOne('/api/publications');
+      expect(created.request.body).toEqual({ content: 'Ce week-end', status: 'VERIFIED', eventIds: [1] });
+      created.flush({ id: 9, content: 'Ce week-end', status: 'VERIFIED', medias: [], campaign: null, events: [localEvent()] });
+      fixture.detectChanges();
+      expect(compiled.querySelector('.event-tag')?.textContent).toContain('Concert');
+
+      emitFrom(fixture, 0, 'edit');
+      expect(Array.from(boxes()).map((box) => box.checked)).toEqual([true, false]);
+      boxes()[0].click();
+      compiled.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+      const updated = httpTesting.expectOne('/api/publications/9');
+      expect(updated.request.body.eventIds).toEqual([]);
+      updated.flush({ id: 9, content: 'Ce week-end', status: 'VERIFIED', medias: [], campaign: null, events: [] });
+    });
+
+    it('should not ask for the events without the right to see them', () => {
+      signInAs(['publications:read', 'publications:write']);
+      const fixture = TestBed.createComponent(PublicationsPageComponent);
+
+      httpTesting.expectNone('/api/events');
+      httpTesting.expectOne('/api/publications').flush(publications);
+      fixture.detectChanges();
     });
   });
 });

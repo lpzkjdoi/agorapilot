@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { EventFormValue, LocalEvent, LocalEventRequest } from "./event.model";
+import { AnnouncedEvent, EventFormValue, LocalEvent, LocalEventRequest } from "./event.model";
 
 const format = (date: string, pattern: string) => formatDate(date, pattern, 'fr-FR');
 
@@ -7,7 +7,7 @@ const format = (date: string, pattern: string) => formatDate(date, pattern, 'fr-
  * Quand a lieu l'événement, en toutes lettres : « samedi 16 janvier 2027, de
  * 20:00 à 22:00 ». Suppose la locale `fr-FR` enregistrée.
  */
-export function describePeriod({ startsAt, endsAt, allDay }: LocalEvent): string {
+export function describePeriod({ startsAt, endsAt, allDay }: AnnouncedEvent): string {
   const sameDay = endsAt === null || endsAt.slice(0, 10) === startsAt.slice(0, 10);
 
   if (sameDay) {

@@ -1,5 +1,6 @@
 import { formatDate } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
+import { eventWarnings } from "../events/event-warnings";
 import {
   CreateOccurrencesRequest,
   Occurrence,
@@ -60,6 +61,15 @@ export function isModifiable(occurrence: Occurrence, now: Date): boolean {
   const scheduledAt = new Date(occurrence.scheduledAt).getTime();
 
   return scheduledAt > now.getTime() + FROZEN_MINUTES * 60_000;
+}
+
+/** Avertissements d'une diffusion encore programmée, sur les événements qu'elle annonce. */
+export function occurrenceWarnings(occurrence: Occurrence): string[] {
+  return occurrence.status === 'SCHEDULED'
+    ? eventWarnings(occurrence.publication.events, [
+      { date: scheduledDay(occurrence), time: scheduledTime(occurrence) },
+    ])
+    : [];
 }
 
 /** Motif du premier canal en échec, s'il y en a un. */

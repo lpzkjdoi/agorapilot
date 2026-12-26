@@ -61,6 +61,7 @@ class CampaignControllerTest {
                         PublicationStatus.VERIFIED,
                         List.of(),
                         new PublicationCampaignDTO(3L, "Marché de Noël"),
+                        List.of(),
                         null, null, null, null
                 ))
         );

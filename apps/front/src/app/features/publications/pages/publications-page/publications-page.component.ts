@@ -28,6 +28,8 @@ import {
 import { OccurrencesService } from "../../../occurrences/occurrences.service";
 import { Campaign } from "../../../campaigns/campaign.model";
 import { CampaignsService } from "../../../campaigns/campaigns.service";
+import { LocalEvent } from "../../../events/event.model";
+import { EventsService } from "../../../events/events.service";
 import {
   AssignCampaignModalComponent,
 } from "../../components/assign-campaign-modal/assign-campaign-modal.component";
@@ -68,6 +70,7 @@ import { PublicationsService } from "../../publications.service";
 export class PublicationsPageComponent {
   private readonly publicationsService = inject(PublicationsService);
   private readonly campaignsService = inject(CampaignsService);
+  private readonly eventsService = inject(EventsService);
   private readonly mediasService = inject(MediasService);
   private readonly occurrencesService = inject(OccurrencesService);
   private readonly notifications = inject(NotificationService);
@@ -86,6 +89,8 @@ export class PublicationsPageComponent {
 
   protected readonly publications = signal<Publication[]>([]);
   protected readonly campaigns = signal<Campaign[]>([]);
+  /** Événements proposés dans le formulaire ; `null` sans le droit de les voir, ou s'ils n'ont pas chargé. */
+  protected readonly events = signal<LocalEvent[] | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly createModalOpen = signal(false);
@@ -170,6 +175,13 @@ export class PublicationsPageComponent {
   constructor() {
     this.loadPublications();
 
+    if (this.auth.can('events:read')) {
+      this.eventsService.getEvents().subscribe({
+        next: (events) => this.events.set(events),
+        error: (err) => console.error('Chargement des événements impossible', err),
+      });
+    }
+
     // Les campagnes alimentent le filtre « Toutes les campagnes ». Sans le droit
     // de les voir, le filtre ne propose que « Sans campagne ».
     if (!this.auth.can('campaigns:read')) {
@@ -189,6 +201,7 @@ export class PublicationsPageComponent {
         .createPublication({
           content: value.content,
           status: value.status ? 'VERIFIED' : 'DRAFT',
+          eventIds: value.eventIds,
         })
         .subscribe({
           next: (publication) => {
@@ -224,6 +237,7 @@ export class PublicationsPageComponent {
         .updatePublication(publication.id, {
           content: value.content,
           status: value.status ? 'VERIFIED' : 'DRAFT',
+          eventIds: value.eventIds,
         })
         .subscribe({
           next: (updated) => {

@@ -6,6 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { LocalEvent } from "../../../events/event.model";
 import { CreatePublicationFormValue, Publication } from "../../publication.model";
 import {
   PublicationFormComponent,
@@ -29,6 +30,9 @@ export class CreatePublicationModalComponent {
   /** `publications:verify`, transmis au formulaire. */
   readonly canVerify = input(true);
 
+  /** Événements à proposer, transmis au formulaire. */
+  readonly events = input<LocalEvent[] | null>(null);
+
   /** Sans le droit de vérifier, modifier une publication vérifiée la repasse en brouillon. */
   protected readonly losesVerification = computed(() =>
     !this.canVerify() && this.publication()?.status === 'VERIFIED');
@@ -36,7 +40,11 @@ export class CreatePublicationModalComponent {
   protected readonly initialValue = computed<CreatePublicationFormValue | null>(() => {
     const publication = this.publication();
 
-    return publication ? { content: publication.content, status: publication.status === 'VERIFIED' } : null;
+    return publication ? {
+      content: publication.content,
+      status: publication.status === 'VERIFIED',
+      eventIds: (publication.events ?? []).map(({ id }) => id),
+    } : null;
   });
 
   readonly closed = output<void>();

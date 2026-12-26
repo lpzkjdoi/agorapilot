@@ -94,6 +94,8 @@
       <textarea id="event-description" formControlName="description" rows="3" maxlength="10000"></textarea>
     </div>
 
+    <app-event-warnings [messages]="warnings()" />
+
     <div class="modal-actions">
       <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
         Annuler

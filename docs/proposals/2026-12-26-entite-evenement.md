@@ -1,7 +1,7 @@
 # Entité « Événement »
 
 - **Date** : 2026-12-26
-- **Statut** : cadrage validé avec Maxime ; étapes 1 (back) et 2 (page) faites, étape 3 à venir
+- **Statut** : cadrage validé avec Maxime ; réalisé en trois étapes
 - **Périmètre** : `apps/back` (table, API, droits), puis `apps/front` (page, sélecteur)
 
 ## Pourquoi
@@ -60,10 +60,14 @@ compte qui porte un droit qu'elle ne connaît pas.
 1. **Back** (fait) : table, API, droits.
 2. **Page « Événements »** (fait) : liste à venir / passés, formulaire, page
    « Comptes » et attribution des droits.
-3. **Lien avec les publications** : sélecteur dans le formulaire et
+3. **Lien avec les publications** (fait) : sélecteur dans le formulaire et
    avertissements, sans rien annuler ni déplacer automatiquement :
    - événement annulé ou déplacé alors que des diffusions sont programmées ;
    - diffusion prévue après l'événement.
+
+   « Déplacé » est signalé au moment de changer la date : ensuite, rien ne dit
+   si le texte des publications a été corrigé. Les deux autres cas restent
+   visibles dans le calendrier tant qu'ils durent.
 
 Le résumé du week-end s'appuiera ensuite dessus.
 

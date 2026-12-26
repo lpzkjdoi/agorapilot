@@ -1,3 +1,4 @@
+import { localEvent } from '../../../events/event.testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Occurrence } from '../../../occurrences/occurrence.model';
 import { OCCURRENCE_DRAG_TYPE } from '../../calendar.utils';
@@ -110,5 +111,14 @@ describe('CalendarOccurrenceChipComponent', () => {
     expect(chip.querySelector('.chip-series')).not.toBeNull();
     expect(chip.querySelector('.chip')?.getAttribute('title')).toContain('Fait partie d’une répétition');
     expect(render(occurrence()).querySelector('.chip-series')).toBeNull();
+  });
+
+  it('should flag a diffusion announcing a canceled event', () => {
+    const publication = { ...occurrence().publication, events: [localEvent({ canceled: true })] };
+    const chip = render(occurrence({ publication }));
+
+    expect(chip.querySelector('.chip-warning')?.getAttribute('aria-label')).toBe('À vérifier');
+    expect(chip.querySelector('.chip')?.getAttribute('title')).toContain('« Concert » est annulé.');
+    expect(render(occurrence()).querySelector('.chip-warning')).toBeNull();
   });
 });

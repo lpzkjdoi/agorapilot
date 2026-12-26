@@ -52,6 +52,8 @@
       publication du jour. Une heure saisie est fixée et ne bougera plus.
     </p>
 
+    <app-event-warnings [messages]="warnings()" />
+
     <div class="modal-actions">
       <button type="button" class="edit-cancel" [disabled]="saving()" (click)="onCancel()">
         {{ confirmingCancel() ? 'Confirmer l’annulation' : 'Annuler la diffusion' }}
