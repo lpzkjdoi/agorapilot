@@ -82,6 +82,7 @@ describe('auth guards', () => {
 
       expect(homePath(as(['users:manage', 'publications:read']))).toBe('/dashboard');
       expect(homePath(as(['medias:read', 'campaigns:read']))).toBe('/campagnes');
+      expect(homePath(as(['medias:read', 'events:read']))).toBe('/evenements');
       expect(homePath(as(['medias:read']))).toBe('/medias');
       expect(homePath(as(['users:manage']))).toBe('/comptes');
       expect(homePath(as(['occurrences:schedule']))).toBe('/aucun-droit');

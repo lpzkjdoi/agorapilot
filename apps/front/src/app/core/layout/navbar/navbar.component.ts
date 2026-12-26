@@ -31,6 +31,7 @@ export class NavbarComponent {
   // Une entrée par page que le compte a le droit de voir.
   protected readonly canReadPublications = computed(() => this.auth.can('publications:read'));
   protected readonly canReadCampaigns = computed(() => this.auth.can('campaigns:read'));
+  protected readonly canReadEvents = computed(() => this.auth.can('events:read'));
   protected readonly canReadMedias = computed(() => this.auth.can('medias:read'));
   protected readonly canManageChannels = computed(() => this.auth.can('channels:manage'));
   protected readonly canManageAccounts = computed(() => this.auth.can('users:manage'));

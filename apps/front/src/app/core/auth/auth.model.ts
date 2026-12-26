@@ -8,6 +8,8 @@ export type Permission =
   | 'occurrences:schedule'
   | 'campaigns:read'
   | 'campaigns:write'
+  | 'events:read'
+  | 'events:write'
   | 'medias:read'
   | 'medias:write'
   | 'medias:delete'

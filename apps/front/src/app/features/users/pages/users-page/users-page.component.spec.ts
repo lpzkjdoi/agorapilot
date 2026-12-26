@@ -26,7 +26,7 @@ const camille: Account = {
   id: 2,
   username: 'camille',
   status: 'ACTIVE',
-  permissions: ['publications:read', 'campaigns:read', 'medias:read'],
+  permissions: ['publications:read', 'campaigns:read', 'events:read', 'medias:read'],
   lockedUntil: '2026-10-24T10:15:00',
   lastLoginAt: null,
   createdAt: null,
@@ -221,7 +221,7 @@ describe('UsersPageComponent', () => {
 
     const req = httpTesting.expectOne('/api/users/2/permissions');
     expect(req.request.body).toEqual({
-      permissions: ['publications:read', 'campaigns:read', 'medias:read', 'medias:write'],
+      permissions: ['publications:read', 'campaigns:read', 'events:read', 'medias:read', 'medias:write'],
     });
     req.flush({ ...camille, permissions: req.request.body.permissions });
     flushEvents();
@@ -230,7 +230,7 @@ describe('UsersPageComponent', () => {
     expect(notifications.notifications()).toEqual([
       expect.objectContaining({ level: 'success', message: 'Droits de camille enregistrés.' }),
     ]);
-    expect(row(compiled, 'camille').textContent).toContain('4 droits');
+    expect(row(compiled, 'camille').textContent).toContain('5 droits');
   });
 
   it('should ask for a confirmation before disabling', () => {

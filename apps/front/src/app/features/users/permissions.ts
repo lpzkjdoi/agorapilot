@@ -26,6 +26,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    label: 'Événements',
+    permissions: [
+      { code: 'events:read', label: 'Voir les événements' },
+      { code: 'events:write', label: 'Créer, modifier, annuler et supprimer les événements' },
+    ],
+  },
+  {
     label: 'Médiathèque',
     permissions: [
       { code: 'medias:read', label: 'Voir la médiathèque' },
@@ -49,8 +56,8 @@ export interface Profile {
   permissions: Permission[]
 }
 
-const READER: Permission[] = ['publications:read', 'campaigns:read', 'medias:read'];
-const EDITOR: Permission[] = [...READER, 'publications:write', 'campaigns:write', 'medias:write'];
+const READER: Permission[] = ['publications:read', 'campaigns:read', 'events:read', 'medias:read'];
+const EDITOR: Permission[] = [...READER, 'publications:write', 'campaigns:write', 'events:write', 'medias:write'];
 const PUBLISHER: Permission[] = [
   ...EDITOR, 'publications:verify', 'occurrences:schedule', 'publications:publish', 'publications:delete', 'medias:delete',
 ];

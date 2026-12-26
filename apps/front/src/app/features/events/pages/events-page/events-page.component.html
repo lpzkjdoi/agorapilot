@@ -1,0 +1,80 @@
+<div class="events-page">
+  <header class="events-header">
+    <div>
+      <h1>Événements</h1>
+      <p class="events-subtitle">Ce qui a lieu dans la commune</p>
+    </div>
+    @if (canWrite() && !loading() && !error()) {
+      <button type="button" class="events-create" (click)="modal.set({ kind: 'create' })">
+        Créer un événement
+      </button>
+    }
+  </header>
+
+  @if (error(); as message) {
+    <p class="events-error" role="alert">{{ message }}</p>
+  } @else if (loading()) {
+    <div class="events-loading">
+      <app-loader size="lg" label="Chargement des événements…" />
+    </div>
+  } @else {
+    <div class="events-toolbar">
+      <div class="events-tabs">
+        @for (item of tabs(); track item.id) {
+          <button type="button"
+                  class="events-tab"
+                  [class.events-tab-active]="tab() === item.id"
+                  [attr.aria-pressed]="tab() === item.id"
+                  (click)="tab.set(item.id)"
+          >
+            {{ item.label }} ({{ item.count }})
+          </button>
+        }
+      </div>
+      <input class="events-search"
+             type="search"
+             placeholder="Rechercher un titre ou un lieu…"
+             aria-label="Rechercher un événement"
+             [value]="query()"
+             (input)="onSearch($event)"
+      >
+    </div>
+
+    @if (visible().length === 0) {
+      <p class="events-placeholder">{{ placeholder() }}</p>
+    } @else {
+      <ul class="events-list">
+        @for (event of visible(); track event.id) {
+          <li>
+            <app-event-card
+              [event]="event"
+              [canWrite]="canWrite()"
+              [busy]="acting()"
+              (edit)="modal.set({ kind: 'edit', event })"
+              (duplicate)="modal.set({ kind: 'duplicate', event })"
+              (action)="onAction(event, $event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>
+
+@if (modal(); as open) {
+  @if (open.kind === 'duplicate') {
+    <app-event-duplicate-modal
+      [event]="open.event"
+      [saving]="saving()"
+      (closed)="modal.set(null)"
+      (submitted)="onDuplicate(open.event, $event)"
+    />
+  } @else {
+    <app-event-form-modal
+      [event]="open.kind === 'edit' ? open.event : null"
+      [saving]="saving()"
+      (closed)="modal.set(null)"
+      (submitted)="onSubmit($event)"
+    />
+  }
+}

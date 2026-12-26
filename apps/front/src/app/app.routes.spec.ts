@@ -9,6 +9,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { CalendarPageComponent } from './features/calendar/pages/calendar-page/calendar-page.component';
 import { CampaignsPageComponent } from './features/campaigns/pages/campaigns-page/campaigns-page.component';
 import { DashboardPageComponent } from './features/dashboard/pages/dashboard-page/dashboard-page';
+import { EventsPageComponent } from './features/events/pages/events-page/events-page.component';
 import { MediasPageComponent } from './features/medias/pages/medias-page/medias-page.component';
 import { PublicationsPageComponent } from './features/publications/pages/publications-page/publications-page.component';
 import { routes } from './app.routes';
@@ -50,6 +51,7 @@ describe('routes', () => {
       '',
       'dashboard',
       'campagnes',
+      'evenements',
       'calendrier',
       'publications',
       'medias',
@@ -116,6 +118,16 @@ describe('routes', () => {
     // La page charge les campagnes dès son initialisation ; la requête est
     // consommée ici pour que `verify()` reste vert.
     httpTesting.expectOne('/api/campaigns');
+    httpTesting.verify();
+  });
+
+  it('should render the events page on /evenements and set its title', async () => {
+    const component = await navigateSignedIn('/evenements', EventsPageComponent);
+
+    expect(component).toBeInstanceOf(EventsPageComponent);
+    expect(document.title).toBe('Événements');
+
+    httpTesting.expectOne('/api/events');
     httpTesting.verify();
   });
 

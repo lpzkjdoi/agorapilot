@@ -44,6 +44,13 @@ export const routes: Routes = [
           .then((m) => m.CampaignsPageComponent),
       },
       {
+        title: "Événements",
+        path: 'evenements',
+        canActivate: [permissionGuard('events:read')],
+        loadComponent: () => import("./features/events/pages/events-page/events-page.component")
+          .then((m) => m.EventsPageComponent),
+      },
+      {
         title: "Calendrier",
         path: 'calendrier',
         canActivate: [permissionGuard('publications:read')],

@@ -139,12 +139,22 @@ describe('NavbarComponent', () => {
     expect(campaigns.getAttribute('routerlink')).toBe('/campagnes');
   });
 
+  it('should render the Événements navigation entry linking to /evenements', () => {
+    const fixture = TestBed.createComponent(NavbarComponent);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const events = compiled.querySelectorAll('.navbar-nav-button')[2];
+    expect(events.textContent).toContain('Événements');
+    expect(events.getAttribute('routerlink')).toBe('/evenements');
+  });
+
   it('should render the Calendrier navigation entry linking to /calendrier, after Campagnes as in the maquette', () => {
     const fixture = TestBed.createComponent(NavbarComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    const calendar = compiled.querySelectorAll('.navbar-nav-button')[2];
+    const calendar = compiled.querySelectorAll('.navbar-nav-button')[3];
     expect(calendar.textContent).toContain('Calendrier');
     expect(calendar.getAttribute('routerlink')).toBe('/calendrier');
   });
@@ -155,10 +165,10 @@ describe('NavbarComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     const buttons = compiled.querySelectorAll('.navbar-nav-button');
-    // Les cinq pages, plus « Canal Facebook » et « Comptes » pour un compte qui a tous les droits.
-    expect(buttons.length).toBe(7);
+    // Les six pages, plus « Canal Facebook » et « Comptes » pour un compte qui a tous les droits.
+    expect(buttons.length).toBe(8);
 
-    const publications = buttons[3];
+    const publications = buttons[4];
     expect(publications.textContent).toContain('Publications');
     expect(publications.getAttribute('routerlink')).toBe('/publications');
   });
@@ -168,7 +178,7 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    const medias = compiled.querySelectorAll('.navbar-nav-button')[4];
+    const medias = compiled.querySelectorAll('.navbar-nav-button')[5];
     expect(medias.textContent).toContain('Médiathèque');
     expect(medias.getAttribute('routerlink')).toBe('/medias');
   });

@@ -30,7 +30,7 @@ describe('PermissionPickerComponent', () => {
   it('should render one checkbox per permission, checked when selected', () => {
     const { compiled } = render(['medias:read']);
 
-    expect(compiled.querySelectorAll('input[type="checkbox"]').length).toBe(13);
+    expect(compiled.querySelectorAll('input[type="checkbox"]').length).toBe(15);
     expect(checkbox(compiled, 'medias:read').checked).toBe(true);
     expect(checkbox(compiled, 'medias:write').checked).toBe(false);
   });
@@ -51,7 +51,7 @@ describe('PermissionPickerComponent', () => {
     profileButton(compiled, 'Lecteur').click();
     fixture.detectChanges();
 
-    expect(emitted.at(-1)).toEqual(['publications:read', 'campaigns:read', 'medias:read']);
+    expect(emitted.at(-1)).toEqual(['publications:read', 'campaigns:read', 'events:read', 'medias:read']);
     expect(profileButton(compiled, 'Lecteur').classList).toContain('picker-profile-active');
   });
 
@@ -62,7 +62,7 @@ describe('PermissionPickerComponent', () => {
   });
 
   it('should freeze the permissions the administrator does not hold, even when applying a profile', () => {
-    const { fixture, compiled, emitted } = render(['users:manage'], ['publications:read', 'campaigns:read', 'medias:read']);
+    const { fixture, compiled, emitted } = render(['users:manage'], ['publications:read', 'campaigns:read', 'events:read', 'medias:read']);
 
     expect(checkbox(compiled, 'users:manage').disabled).toBe(true);
     expect(checkbox(compiled, 'publications:read').disabled).toBe(false);
@@ -71,6 +71,6 @@ describe('PermissionPickerComponent', () => {
     fixture.detectChanges();
 
     // users:manage reste coché (il l'était), medias:write reste vide (pas détenu).
-    expect(emitted.at(-1)).toEqual(['publications:read', 'campaigns:read', 'medias:read', 'users:manage']);
+    expect(emitted.at(-1)).toEqual(['publications:read', 'campaigns:read', 'events:read', 'medias:read', 'users:manage']);
   });
 });

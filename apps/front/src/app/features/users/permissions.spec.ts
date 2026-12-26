@@ -1,9 +1,9 @@
 import { ALL_PERMISSIONS, matchingProfile, PROFILES } from './permissions';
 
 describe('permissions', () => {
-  it('should list each of the 13 permissions exactly once', () => {
-    expect(ALL_PERMISSIONS.length).toBe(13);
-    expect(new Set(ALL_PERMISSIONS).size).toBe(13);
+  it('should list each of the 15 permissions exactly once', () => {
+    expect(ALL_PERMISSIONS.length).toBe(15);
+    expect(new Set(ALL_PERMISSIONS).size).toBe(15);
   });
 
   it('should nest the profiles: each one holds everything the previous one does', () => {
@@ -18,7 +18,7 @@ describe('permissions', () => {
   });
 
   it('should recognise a profile whatever the order, and nothing else', () => {
-    expect(matchingProfile(['medias:read', 'publications:read', 'campaigns:read'])?.label).toBe('Lecteur');
+    expect(matchingProfile(['medias:read', 'publications:read', 'events:read', 'campaigns:read'])?.label).toBe('Lecteur');
     expect(matchingProfile(['medias:read'])).toBeNull();
     expect(matchingProfile([])).toBeNull();
   });

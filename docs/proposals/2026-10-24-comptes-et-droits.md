@@ -94,8 +94,8 @@ que l'administrateur peut ensuite ajuster un par un.
 
 | Profil | Droits |
 |---|---|
-| Lecteur | `publications:read`, `campaigns:read`, `medias:read` |
-| Rédacteur | Lecteur + `publications:write`, `campaigns:write`, `medias:write` |
+| Lecteur | `publications:read`, `campaigns:read`, `events:read`, `medias:read` |
+| Rédacteur | Lecteur + `publications:write`, `campaigns:write`, `events:write`, `medias:write` |
 | Diffuseur | Rédacteur + `publications:verify`, `occurrences:schedule`, `publications:publish`, `publications:delete`, `medias:delete` |
 | Administrateur | Tous les droits, dont `channels:manage` et `users:manage` |
 

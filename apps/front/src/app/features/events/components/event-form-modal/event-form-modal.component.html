@@ -1,0 +1,110 @@
+<!-- Le fond est un vrai bouton : fermer au clic extérieur reste alors
+     accessible au clavier, sans gestionnaire de clic sur un élément inerte. -->
+<button type="button"
+        class="modal-backdrop"
+        aria-label="Fermer la fenêtre"
+        (click)="closed.emit()"
+></button>
+
+<div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="event-form-title">
+  <header class="modal-header">
+    <div>
+      <h2 id="event-form-title">{{ editing() ? 'Modifier l’événement' : 'Créer un événement' }}</h2>
+      <p class="modal-subtitle">Ce qui a lieu, quand et où.</p>
+    </div>
+    <button type="button" class="modal-close" aria-label="Fermer" (click)="closed.emit()">
+      <svg xmlns="http://www.w3.org/2000/svg"
+           height="20px"
+           viewBox="0 -960 960 960"
+           width="20px"
+           fill="currentColor"
+           aria-hidden="true"
+      >
+        <path
+          d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+      </svg>
+    </button>
+  </header>
+
+  <form class="event-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="event-form-field">
+      <label for="event-title">Titre</label>
+      <input id="event-title" formControlName="title" type="text" maxlength="255" placeholder="ex. Concert de Noël">
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <p class="event-form-error">Le titre est obligatoire (255 caractères maximum).</p>
+      }
+    </div>
+
+    <label class="event-form-check">
+      <input id="event-all-day" formControlName="allDay" type="checkbox">
+      Toute la journée
+    </label>
+
+    <div class="event-form-row">
+      <div class="event-form-field">
+        <label for="event-start-date">Date de début</label>
+        <input id="event-start-date" formControlName="startDate" type="date">
+      </div>
+      @if (!form.controls.allDay.value) {
+        <div class="event-form-field">
+          <label for="event-start-time">Heure de début</label>
+          <input id="event-start-time" formControlName="startTime" type="time">
+        </div>
+      }
+    </div>
+    @if (form.hasError('startMissing') && startTouched) {
+      <p class="event-form-error" role="alert">
+        {{ form.controls.allDay.value ? 'La date de début est obligatoire.' : 'La date et l’heure de début sont obligatoires.' }}
+      </p>
+    }
+
+    <div class="event-form-row">
+      <div class="event-form-field">
+        <label for="event-end-date">{{ form.controls.allDay.value ? 'Dernier jour (facultatif)' : 'Date de fin (facultative)' }}</label>
+        <input id="event-end-date"
+               formControlName="endDate"
+               type="date"
+               [attr.min]="form.controls.startDate.value || null"
+        >
+      </div>
+      @if (!form.controls.allDay.value) {
+        <div class="event-form-field">
+          <label for="event-end-time">Heure de fin (facultative)</label>
+          <input id="event-end-time" formControlName="endTime" type="time">
+        </div>
+      }
+    </div>
+    @if (form.hasError('periodReversed')) {
+      <p class="event-form-error" role="alert">
+        La fin doit suivre le début. Pour une fin après minuit, indiquez la date du lendemain.
+      </p>
+    } @else if (form.hasError('endTimeMissing') && form.controls.endTime.touched) {
+      <p class="event-form-error" role="alert">Indiquez l’heure de fin, ou effacez la date de fin.</p>
+    } @else if (!form.controls.allDay.value) {
+      <p class="event-form-hint">Sans date de fin, l’heure de fin vaut pour le jour du début.</p>
+    }
+
+    <div class="event-form-field">
+      <label for="event-location">Lieu (facultatif)</label>
+      <input id="event-location" formControlName="location" type="text" maxlength="255" placeholder="ex. Salle polyvalente">
+    </div>
+
+    <div class="event-form-field">
+      <label for="event-description">Description (facultative)</label>
+      <textarea id="event-description" formControlName="description" rows="3" maxlength="10000"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
+        Annuler
+      </button>
+      <button type="submit" class="primary" [disabled]="saving()">
+        @if (saving()) {
+          <!-- Fond bleu nuit : c'est la variante `dark` du loader. -->
+          <app-loader size="sm" variant="dark" label="Enregistrement en cours…" />
+        }
+        {{ editing() ? 'Enregistrer' : 'Créer l’événement' }}
+      </button>
+    </div>
+  </form>
+</div>
