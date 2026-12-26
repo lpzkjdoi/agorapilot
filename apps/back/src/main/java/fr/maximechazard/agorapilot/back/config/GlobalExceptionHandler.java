@@ -9,6 +9,8 @@ import fr.maximechazard.agorapilot.back.account.exceptions.TooManyLoginAttemptsE
 import fr.maximechazard.agorapilot.back.campaign.exceptions.CampaignNotCancelableException;
 import fr.maximechazard.agorapilot.back.campaign.exceptions.CampaignNotClosableException;
 import fr.maximechazard.agorapilot.back.campaign.exceptions.CampaignNotFoundException;
+import fr.maximechazard.agorapilot.back.event.exceptions.LocalEventNotFoundException;
+import fr.maximechazard.agorapilot.back.event.exceptions.LocalEventStateException;
 import fr.maximechazard.agorapilot.back.media.exceptions.MediaInUseException;
 import fr.maximechazard.agorapilot.back.media.exceptions.MediaNotFoundException;
 import fr.maximechazard.agorapilot.back.media.exceptions.UnsupportedMediaFileTypeException;
@@ -50,6 +52,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CampaignNotCancelableException.class)
     public ResponseEntity<ApiError> handleCampaignNotCancelableException(CampaignNotCancelableException exception) {
+        return build(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(LocalEventNotFoundException.class)
+    public ResponseEntity<ApiError> handleLocalEventNotFoundException(LocalEventNotFoundException exception) {
+        return build(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(LocalEventStateException.class)
+    public ResponseEntity<ApiError> handleLocalEventStateException(LocalEventStateException exception) {
         return build(HttpStatus.CONFLICT, exception.getMessage());
     }
 

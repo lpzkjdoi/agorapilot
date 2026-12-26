@@ -32,6 +32,8 @@ import java.util.List;
 import static fr.maximechazard.agorapilot.back.account.Permission.CAMPAIGNS_READ;
 import static fr.maximechazard.agorapilot.back.account.Permission.CAMPAIGNS_WRITE;
 import static fr.maximechazard.agorapilot.back.account.Permission.CHANNELS_MANAGE;
+import static fr.maximechazard.agorapilot.back.account.Permission.EVENTS_READ;
+import static fr.maximechazard.agorapilot.back.account.Permission.EVENTS_WRITE;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_DELETE;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_READ;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_WRITE;
@@ -142,6 +144,14 @@ public class SecurityConfig {
             // Pas de droit de suppression propre aux campagnes : archiver une campagne
             // ne touche à aucune publication, qui sont seulement détachées.
             .requestMatchers(HttpMethod.DELETE, "/api/campaigns/*").hasAuthority(CAMPAIGNS_WRITE.code())
+
+            // ---- Événements
+            .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*").hasAuthority(EVENTS_READ.code())
+            .requestMatchers(HttpMethod.POST, "/api/events", "/api/events/*/duplication",
+                    "/api/events/*/cancellation").hasAuthority(EVENTS_WRITE.code())
+            .requestMatchers(HttpMethod.PUT, "/api/events/*").hasAuthority(EVENTS_WRITE.code())
+            .requestMatchers(HttpMethod.DELETE, "/api/events/*", "/api/events/*/cancellation")
+                .hasAuthority(EVENTS_WRITE.code())
 
             // ---- Médiathèque
             .requestMatchers(HttpMethod.GET, "/api/medias", "/api/medias/*", "/api/medias/*/file").hasAuthority(MEDIAS_READ.code())

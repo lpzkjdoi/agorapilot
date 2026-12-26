@@ -23,6 +23,7 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 
 | Date | Sujet | Statut |
 |---|---|---|
+| 2026-12-26 | [Entité « Événement »](./proposals/2026-12-26-entite-evenement.md) | En cours (étape 1 sur 3 faite) |
 | 2026-10-24 | [Comptes applicatifs et droits](./proposals/2026-10-24-comptes-et-droits.md) | Mise en œuvre terminée (5 étapes) |
 | 2026-09-24 | [Fonctionnalités IA et traitement des mails](./proposals/2026-09-24-ai-features-and-email-intake.md) | En attente |
 | 2026-07-18 | [CI/CD : Front CI, durcissement Back CI et gitflow](./changelog/2026-07-18-cicd-pipelines-gitflow.md) | _(voir branche `develop`)_ |
@@ -115,3 +116,4 @@ Ce dossier centralise la documentation technique du projet qui ne trouve pas nat
 | 2026-12-17 | [Prévenir au-delà de 10 photos par publication](./changelog/2026-12-17-limite-10-photos.md) | _voir PR_ |
 | 2026-12-17 | [Écart de 30 min autour des diffusions à heure fixe](./changelog/2026-12-17-ecart-diffusions-epinglees.md) | _voir PR_ |
 | 2026-12-17 | [Sonde : panne confirmée sur 2 passages](./changelog/2026-12-17-sonde-deux-passages.md) | _voir PR_ |
+| 2026-12-26 | [Événements : table, API et droits](./changelog/2026-12-26-evenements-back.md) | _voir PR_ |
