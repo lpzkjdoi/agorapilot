@@ -46,7 +46,7 @@ describe('AccountModalComponent', () => {
 
     expect(submitted).toEqual([{
       username: 'camille.durand',
-      permissions: ['publications:read', 'campaigns:read', 'medias:read'],
+      permissions: ['publications:read', 'campaigns:read', 'events:read', 'medias:read'],
     }]);
   });
 

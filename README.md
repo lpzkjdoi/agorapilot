@@ -128,7 +128,7 @@ ne rien perdre.
 - [ ] Fonctionnalités IA (génération de posts, campagnes, résumés, traitement des mails) — voir [la proposition](docs/proposals/2026-09-24-ai-features-and-email-intake.md) ; **périmètre à réfléchir ensemble** avant toute mise en œuvre :
   - [ ] **Entité « Événement »** (cadrée le 2026-12-26, cf. [cadrage](docs/proposals/2026-12-26-entite-evenement.md)) : ce qui a lieu (concert, marché, cérémonie…), avec sa date et son lieu, relié aux publications qui l'annoncent, sans lien avec les campagnes. Préalable aux fonctionnalités IA ci-dessous
     - [x] table, API et droits (2026-12-26, cf. [changelog](docs/changelog/2026-12-26-evenements-back.md))
-    - [ ] page « Événements », et attribution des droits `events:*` aux comptes existants avec la page « Comptes »
+    - [x] page « Événements », et attribution des droits `events:*` aux comptes existants avec la page « Comptes » (2026-12-26, cf. [changelog](docs/changelog/2026-12-26-page-evenements.md))
     - [ ] lien avec les publications : sélecteur et avertissements
   - [ ] **Résumé du week-end** : au clic d'un bouton, générer à partir d'un modèle (template) un résumé des actions et événements du week-end — nécessite l'entité Événement
   - [ ] **Aide à la rédaction** : générer, résumer ou reformuler le texte d'une publication, à la création comme à la modification

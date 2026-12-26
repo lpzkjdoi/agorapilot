@@ -1,0 +1,61 @@
+<button type="button"
+        class="modal-backdrop"
+        aria-label="Fermer la fenêtre"
+        (click)="closed.emit()"
+></button>
+
+<div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="event-duplicate-title">
+  <header class="modal-header">
+    <div>
+      <h2 id="event-duplicate-title">Dupliquer l’événement</h2>
+      <p class="modal-subtitle">« {{ event().title }} », à une autre date.</p>
+    </div>
+    <button type="button" class="modal-close" aria-label="Fermer" (click)="closed.emit()">
+      <svg xmlns="http://www.w3.org/2000/svg"
+           height="20px"
+           viewBox="0 -960 960 960"
+           width="20px"
+           fill="currentColor"
+           aria-hidden="true"
+      >
+        <path
+          d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+      </svg>
+    </button>
+  </header>
+
+  <form class="event-duplicate" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="event-duplicate-row">
+      <div class="event-duplicate-field">
+        <label for="event-duplicate-date">Nouvelle date de début</label>
+        <input id="event-duplicate-date" formControlName="date" type="date">
+      </div>
+      @if (!event().allDay) {
+        <div class="event-duplicate-field">
+          <label for="event-duplicate-time">Heure de début</label>
+          <input id="event-duplicate-time" formControlName="time" type="time">
+        </div>
+      }
+    </div>
+    @if (form.touched && form.invalid) {
+      <p class="event-duplicate-error" role="alert">
+        {{ event().allDay ? 'La date est obligatoire.' : 'La date et l’heure sont obligatoires.' }}
+      </p>
+    }
+    @if (event().endsAt) {
+      <p class="event-duplicate-hint">La copie garde la même durée.</p>
+    }
+
+    <div class="modal-actions">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="closed.emit()">
+        Annuler
+      </button>
+      <button type="submit" class="primary" [disabled]="saving()">
+        @if (saving()) {
+          <app-loader size="sm" variant="dark" label="Duplication en cours…" />
+        }
+        Dupliquer
+      </button>
+    </div>
+  </form>
+</div>

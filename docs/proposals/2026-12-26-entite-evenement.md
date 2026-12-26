@@ -1,7 +1,7 @@
 # Entité « Événement »
 
 - **Date** : 2026-12-26
-- **Statut** : cadrage validé avec Maxime ; étape 1 (back) faite, étapes 2 et 3 à venir
+- **Statut** : cadrage validé avec Maxime ; étapes 1 (back) et 2 (page) faites, étape 3 à venir
 - **Périmètre** : `apps/back` (table, API, droits), puis `apps/front` (page, sélecteur)
 
 ## Pourquoi
@@ -47,13 +47,10 @@ notifications internes.
 | `events:read` | Voir les événements |
 | `events:write` | Les créer, modifier, dupliquer, annuler et supprimer |
 
-**À faire à l'étape 2 : donner ces droits aux comptes existants.** Un
-administrateur ne peut donner que les droits qu'il détient, et personne ne
-détient `events:*` sur une base existante : sans migration, ils seraient
-impossibles à attribuer. Cette migration doit partir **avec** la mise à jour de
-la page « Comptes » (`permissions.ts`, `auth.model.ts`) : la page actuelle ne
-connaît pas ces droits et les retirerait, sans le dire, de tout compte qu'elle
-modifie.
+Les comptes existants les ont reçus par migration (`V9`, étape 2), calqués sur
+ceux des campagnes : `campaigns:read` donne `events:read`, `campaigns:write`
+donne `events:write`. Qui administre les comptes a reçu les deux : on ne peut
+donner que les droits qu'on détient, et personne n'aurait pu sinon les attribuer.
 
 À savoir pour un retour arrière : une version antérieure ne sait pas lire un
 compte qui porte un droit qu'elle ne connaît pas.
@@ -61,9 +58,8 @@ compte qui porte un droit qu'elle ne connaît pas.
 ## Étapes
 
 1. **Back** (fait) : table, API, droits.
-2. **Page « Événements »** : liste à venir / passés, formulaire, page « Comptes »
-   et attribution des droits. La maquette n'en prévoit pas, à notre
-   connaissance : partir du style de la page Campagnes.
+2. **Page « Événements »** (fait) : liste à venir / passés, formulaire, page
+   « Comptes » et attribution des droits.
 3. **Lien avec les publications** : sélecteur dans le formulaire et
    avertissements, sans rien annuler ni déplacer automatiquement :
    - événement annulé ou déplacé alors que des diffusions sont programmées ;

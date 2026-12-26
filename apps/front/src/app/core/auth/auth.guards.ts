@@ -12,6 +12,7 @@ export const NO_ACCESS_PATH = '/aucun-droit';
 const HOMES: [Permission, string][] = [
   ['publications:read', '/dashboard'],
   ['campaigns:read', '/campagnes'],
+  ['events:read', '/evenements'],
   ['medias:read', '/medias'],
   ['users:manage', '/comptes'],
 ];

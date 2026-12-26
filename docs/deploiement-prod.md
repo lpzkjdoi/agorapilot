@@ -143,6 +143,19 @@ fera échouer le démarrage. Avant de publier une version qui contient une
 migration destructive, s'assurer qu'aucun retour arrière ne sera nécessaire,
 ou restaurer la base (cf. sauvegardes, à mettre en place).
 
+⚠️ **Vers la v1.0.4 ou avant : retirer d'abord les droits `events:*`.** Ces
+versions ne savent pas lire un compte qui les porte, et plus personne ne pourrait
+se connecter. Dans psql (cf. [Exploitation](#exploitation)), juste avant le retour
+arrière :
+
+```sql
+DELETE FROM user_permissions WHERE permission IN ('EVENTS_READ', 'EVENTS_WRITE');
+```
+
+La migration qui les attribue ne se rejoue pas : en revenant ensuite à la version
+récente, les redonner en rejouant à la main les deux `INSERT` de
+`V9__droits_evenements.sql`.
+
 En dépannage depuis le VPS, le `.env.bak` laissé par chaque déploiement contient
 l'`IMAGE_TAG` de la version précédente :
 
