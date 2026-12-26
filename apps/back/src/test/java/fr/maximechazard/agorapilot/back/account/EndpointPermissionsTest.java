@@ -24,6 +24,8 @@ import java.util.stream.Stream;
 import static fr.maximechazard.agorapilot.back.account.Permission.CAMPAIGNS_READ;
 import static fr.maximechazard.agorapilot.back.account.Permission.CAMPAIGNS_WRITE;
 import static fr.maximechazard.agorapilot.back.account.Permission.CHANNELS_MANAGE;
+import static fr.maximechazard.agorapilot.back.account.Permission.EVENTS_READ;
+import static fr.maximechazard.agorapilot.back.account.Permission.EVENTS_WRITE;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_DELETE;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_READ;
 import static fr.maximechazard.agorapilot.back.account.Permission.MEDIAS_WRITE;
@@ -139,6 +141,15 @@ class EndpointPermissionsTest {
                 new Endpoint(HttpMethod.GET, "/api/campaigns/999/occurrences", CAMPAIGNS_READ),
                 new Endpoint(HttpMethod.PUT, "/api/campaigns/999", CAMPAIGNS_WRITE),
                 new Endpoint(HttpMethod.DELETE, "/api/campaigns/999", CAMPAIGNS_WRITE),
+
+                new Endpoint(HttpMethod.GET, "/api/events", EVENTS_READ),
+                new Endpoint(HttpMethod.GET, "/api/events/999", EVENTS_READ),
+                new Endpoint(HttpMethod.POST, "/api/events", EVENTS_WRITE),
+                new Endpoint(HttpMethod.PUT, "/api/events/999", EVENTS_WRITE),
+                new Endpoint(HttpMethod.POST, "/api/events/999/duplication", EVENTS_WRITE),
+                new Endpoint(HttpMethod.POST, "/api/events/999/cancellation", EVENTS_WRITE),
+                new Endpoint(HttpMethod.DELETE, "/api/events/999/cancellation", EVENTS_WRITE),
+                new Endpoint(HttpMethod.DELETE, "/api/events/999", EVENTS_WRITE),
 
                 new Endpoint(HttpMethod.GET, "/api/medias", MEDIAS_READ),
                 new Endpoint(HttpMethod.GET, "/api/medias/999", MEDIAS_READ),

@@ -19,6 +19,8 @@ public enum Permission {
     OCCURRENCES_SCHEDULE("occurrences:schedule"),
     CAMPAIGNS_READ("campaigns:read"),
     CAMPAIGNS_WRITE("campaigns:write"),
+    EVENTS_READ("events:read"),
+    EVENTS_WRITE("events:write"),
     MEDIAS_READ("medias:read"),
     MEDIAS_WRITE("medias:write"),
     MEDIAS_DELETE("medias:delete"),

@@ -67,6 +67,8 @@ Notation `ressource:action`, comme les scopes GitHub.
 | `publications:publish` | Diffuser immédiatement | `POST /api/publications/{id}/deliveries` |
 | `campaigns:read` | Voir les campagnes | `GET /api/campaigns` |
 | `campaigns:write` | Créer, clôturer une campagne | `POST /api/campaigns`, `POST …/closure` |
+| `events:read` | Voir les événements (depuis le 2026-12-26) | `GET /api/events/**` |
+| `events:write` | Créer, modifier, dupliquer, annuler, supprimer un événement | `POST`, `PUT`, `DELETE /api/events/**` |
 | `medias:read` | Voir la médiathèque et les fichiers | `GET /api/medias/**` |
 | `medias:write` | Téléverser, renommer, archiver un média | `POST /api/medias`, `PATCH /api/medias/{id}` |
 | `medias:delete` | Supprimer un média | `DELETE /api/medias/{id}` |
